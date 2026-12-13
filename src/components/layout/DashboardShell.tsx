@@ -1,0 +1,139 @@
+"use client";
+
+import {
+  BookOpen,
+  GraduationCap,
+  LayoutDashboard,
+  LogOut,
+  Shield,
+  UserCircle,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+
+import { BrandLogo } from "@/components/layout/brand-logo";
+import { Button } from "@/components/ui/button";
+import { ROLES, type NombreRol } from "@/constants/roles";
+import { nombreCompleto } from "@/lib/usuario-display";
+import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth.store";
+
+type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+
+const NAV_POR_ROL: Record<NombreRol, NavItem[]> = {
+  [ROLES.ADMINISTRADOR]: [
+    { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/admin/usuarios", label: "Usuarios", icon: Users },
+    { href: "/admin/roles", label: "Roles", icon: Shield },
+    { href: "/admin/supervision", label: "Supervisión", icon: BookOpen },
+    { href: "/admin/perfil", label: "Mi perfil", icon: UserCircle },
+  ],
+  [ROLES.DOCENTE]: [
+    { href: "/docente/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/docente/estudiantes", label: "Estudiantes", icon: GraduationCap },
+    { href: "/docente/docentes", label: "Docentes", icon: Users },
+    { href: "/docente/perfil", label: "Mi perfil", icon: UserCircle },
+  ],
+  [ROLES.ESTUDIANTE]: [
+    { href: "/estudiante/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/estudiante/perfil", label: "Mi perfil", icon: UserCircle },
+  ],
+  [ROLES.TUTOR]: [
+    { href: "/tutor/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/tutor/estudiantes", label: "Estudiantes a cargo", icon: GraduationCap },
+    { href: "/tutor/perfil", label: "Mi perfil", icon: UserCircle },
+  ],
+};
+
+export function DashboardShell({
+  rol,
+  titulo,
+  children,
+}: {
+  rol: NombreRol;
+  titulo?: string;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const usuario = useAuthStore((s) => s.usuario);
+  const logout = useAuthStore((s) => s.logout);
+  const items = NAV_POR_ROL[rol];
+
+  const onLogout = async () => {
+    await logout();
+    router.replace("/login");
+  };
+
+  return (
+    <div className="min-h-screen bg-fondo lg:grid lg:grid-cols-[260px_1fr]">
+      <aside className="flex flex-col border-r border-border/70 bg-card lg:sticky lg:top-0 lg:h-screen">
+        <div className="flex items-center gap-2 border-b border-border/60 px-5 py-4">
+          <BrandLogo className="h-9 w-auto" />
+        </div>
+        <nav className="space-y-1 px-3 py-4">
+          {items.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-marino-900 text-white dark:bg-celeste-400 dark:text-marino-950"
+                    : "text-foreground/80 hover:bg-muted",
+                )}
+              >
+                <Icon className="size-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="mt-auto border-t border-border/60 px-4 py-4">
+          <p className="truncate text-sm font-medium">
+            {usuario ? nombreCompleto(usuario) : ""}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            @{usuario?.username}
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="mt-3 w-full"
+            onClick={() => void onLogout()}
+          >
+            <LogOut className="size-4" />
+            Cerrar sesión
+          </Button>
+        </div>
+      </aside>
+
+      <PanelMain titulo={titulo}>{children}</PanelMain>
+    </div>
+  );
+}
+
+function PanelMain({
+  children,
+  titulo,
+}: {
+  children: ReactNode;
+  titulo?: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <header className="border-b border-border/70 bg-card/80 px-4 py-4 backdrop-blur sm:px-8">
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+          {titulo ?? "Panel"}
+        </h1>
+      </header>
+      <main className="px-4 py-6 sm:px-8">{children}</main>
+    </div>
+  );
+}
