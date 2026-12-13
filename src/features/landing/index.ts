@@ -1,0 +1,12 @@
+export { HeroSection } from "./components/hero";
+export { MarqueeSection } from "./components/marquee";
+export { AboutSection } from "./components/about";
+export { LevelsSection } from "./components/levels";
+export { PortalSection } from "./components/portal";
+export { VocacionalSection } from "./components/vocacional";
+export { CalendarSection } from "./components/calendar";
+export { AvisosSection } from "./components/avisos";
+export { GallerySection } from "./components/gallery";
+export { FaqSection } from "./components/faq";
+export { ContactSection } from "./components/contact";
+export { CtaSection } from "./components/cta";

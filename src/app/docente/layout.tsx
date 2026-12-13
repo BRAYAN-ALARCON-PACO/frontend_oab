@@ -1,0 +1,15 @@
+import { RoleGuard } from "@/components/RoleGuard";
+import { DashboardShell } from "@/components/layout/DashboardShell";
+import { ROLES } from "@/constants/roles";
+
+export default function DocenteLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <RoleGuard allowedRoles={[ROLES.DOCENTE]}>
+      <DashboardShell rol={ROLES.DOCENTE}>{children}</DashboardShell>
+    </RoleGuard>
+  );
+}
