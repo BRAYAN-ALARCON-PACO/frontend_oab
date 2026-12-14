@@ -353,7 +353,7 @@ export const site = {
     title: 'UE Oscar Alfaro "B" · Portal académico',
     ogTitle: 'Unidad Educativa Oscar Alfaro "B" · El Alto',
     ogDescription:
-      "Portal institucional de notas, asistencia, comunicados y orientación vocacional. Zona Puerto Camacho, El Alto, Bolivia.",
+      "Portal institucional de notas, asistencia, comunicados y orientación vocacional. El Alto, Bolivia.",
   },
 } as const;
 
