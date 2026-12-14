@@ -1,7 +1,5 @@
-import { cookies } from "next/headers";
-
 import { API_BASE_URL, API_ROUTES } from "@/constants/api";
-import { ACCESS_TOKEN_COOKIE } from "@/constants/auth";
+import { tokenAccesoDesdeCookies } from "@/lib/auth-server";
 import {
   estudianteSupervisadoSchema,
   type EstudianteSupervisado,
@@ -14,8 +12,7 @@ export type ResultadoEstudianteServidor =
 export async function fetchEstudianteSupervisadoServidor(
   idEstudiante: number,
 ): Promise<ResultadoEstudianteServidor> {
-  const jar = await cookies();
-  const token = jar.get(ACCESS_TOKEN_COOKIE)?.value;
+  const token = await tokenAccesoDesdeCookies();
   const headers: Record<string, string> = {
     Accept: "application/json",
   };
