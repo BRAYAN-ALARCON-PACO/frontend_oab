@@ -341,7 +341,7 @@ export const site = {
     blurb:
       "Portal de seguimiento académico y orientación vocacional. Uso interno de la comunidad educativa; no sustituye al SIE ni a documentos oficiales.",
     copyrightName: 'Unidad Educativa Oscar Alfaro "B"',
-    copyrightYear: 2025,
+    copyrightYear: 2026,
   },
   notFound: {
     title: "No encontramos esta página",

@@ -52,7 +52,10 @@ export function RolesPanel() {
   }, []);
 
   useEffect(() => {
-    void cargar();
+    const timer = window.setTimeout(() => {
+      void cargar();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [cargar]);
 
   const abrirEditar = (rol: Rol) => {
