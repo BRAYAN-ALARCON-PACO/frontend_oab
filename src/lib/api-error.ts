@@ -19,7 +19,7 @@ function mensajeDesdeDatos(data?: ErrorApi): string | undefined {
   return undefined;
 }
 
-export function mensajeDesdeAxios(error: unknown): string {
+export function mensajeDesdeApi(error: unknown): string {
   if (error instanceof ApiClientError) {
     return error.message;
   }
@@ -29,8 +29,8 @@ export function mensajeDesdeAxios(error: unknown): string {
   return "Error de conexión";
 }
 
-/** @alias mensajeDesdeAxios */
-export const mensajeDesdeApi = mensajeDesdeAxios;
+/** @deprecated Use mensajeDesdeApi */
+export const mensajeDesdeAxios = mensajeDesdeApi;
 
 export function codigoHttp(error: unknown): number | undefined {
   if (error instanceof ApiClientError) {

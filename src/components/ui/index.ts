@@ -1,4 +1,6 @@
 export { Button, buttonVariants } from "./button";
+export { Modal } from "./modal";
+export { ConfirmDialog } from "./confirm-dialog";
 export {
   Accordion,
   AccordionContent,

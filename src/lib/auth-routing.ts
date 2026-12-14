@@ -14,7 +14,7 @@ const DASHBOARD_POR_ROL: Record<NombreRol, string> = {
   [ROLES.ADMINISTRADOR]: "/admin/dashboard",
   [ROLES.DOCENTE]: "/docente/dashboard",
   [ROLES.ESTUDIANTE]: "/estudiante/dashboard",
-  [ROLES.TUTOR]: "/tutor/dashboard",
+  [ROLES.TUTOR]: "/tutor",
 };
 
 export function dashboardPathForRol(rol: NombreRol | string | null | undefined) {

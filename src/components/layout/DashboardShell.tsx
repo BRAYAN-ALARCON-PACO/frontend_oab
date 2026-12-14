@@ -18,7 +18,10 @@ import { Button } from "@/components/ui/button";
 import { ROLES, type NombreRol } from "@/constants/roles";
 import { nombreCompleto } from "@/lib/usuario-display";
 import { cn } from "@/lib/utils";
+import { SelectorEstudiante } from "@/features/tutor/components/selector-estudiante";
+import { limpiarUltimoEstudiante } from "@/features/tutor/actions";
 import { useAuthStore } from "@/stores/auth.store";
+import { useTutorStore } from "@/stores/tutor.store";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 
@@ -41,8 +44,9 @@ const NAV_POR_ROL: Record<NombreRol, NavItem[]> = {
     { href: "/estudiante/perfil", label: "Mi perfil", icon: UserCircle },
   ],
   [ROLES.TUTOR]: [
-    { href: "/tutor/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/tutor", label: "Inicio", icon: LayoutDashboard },
     { href: "/tutor/estudiantes", label: "Estudiantes a cargo", icon: GraduationCap },
+    { href: "/tutor/notificaciones", label: "Notificaciones", icon: BookOpen },
     { href: "/tutor/perfil", label: "Mi perfil", icon: UserCircle },
   ],
 };
@@ -63,6 +67,10 @@ export function DashboardShell({
   const items = NAV_POR_ROL[rol];
 
   const onLogout = async () => {
+    if (rol === ROLES.TUTOR) {
+      useTutorStore.getState().clear();
+      await limpiarUltimoEstudiante();
+    }
     await logout();
     router.replace("/login");
   };
@@ -75,7 +83,11 @@ export function DashboardShell({
         </div>
         <nav className="space-y-1 px-3 py-4">
           {items.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active =
+              item.href === "/tutor"
+                ? pathname === "/tutor"
+                : pathname === item.href ||
+                  pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;
             return (
               <Link
@@ -114,7 +126,9 @@ export function DashboardShell({
         </div>
       </aside>
 
-      <PanelMain titulo={titulo}>{children}</PanelMain>
+      <PanelMain titulo={titulo} rol={rol}>
+        {children}
+      </PanelMain>
     </div>
   );
 }
@@ -122,16 +136,21 @@ export function DashboardShell({
 function PanelMain({
   children,
   titulo,
+  rol,
 }: {
   children: ReactNode;
   titulo?: string;
+  rol: NombreRol;
 }) {
   return (
     <div className="min-w-0">
       <header className="border-b border-border/70 bg-card/80 px-4 py-4 backdrop-blur sm:px-8">
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
-          {titulo ?? "Panel"}
-        </h1>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            {titulo ?? "Panel"}
+          </h1>
+          {rol === ROLES.TUTOR ? <SelectorEstudiante /> : null}
+        </div>
       </header>
       <main className="px-4 py-6 sm:px-8">{children}</main>
     </div>
