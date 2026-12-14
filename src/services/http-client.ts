@@ -1,6 +1,6 @@
 import toast from "react-hot-toast";
 
-import { API_BASE_URL, API_ROUTES } from "@/constants/api";
+import { API_BASE_URL, API_ROUTES, BFF_AUTH_ROUTES } from "@/constants/api";
 import { MENSAJE_CAMBIO_PASSWORD_OBLIGATORIO } from "@/constants/auth";
 import { RUTAS_AUTH } from "@/lib/auth-routing";
 import {
@@ -39,7 +39,10 @@ function procesarCola(error: unknown, token: string | null) {
 
 function esRutaSinRefresh(path: string) {
   return (
-    path.includes(API_ROUTES.auth.login) || path.includes(API_ROUTES.auth.refresh)
+    path.includes(API_ROUTES.auth.login) ||
+    path.includes(API_ROUTES.auth.refresh) ||
+    path.includes(BFF_AUTH_ROUTES.login) ||
+    path.includes(BFF_AUTH_ROUTES.refresh)
   );
 }
 
@@ -125,7 +128,7 @@ async function peticion<T>(config: PeticionConfig): Promise<{ data: T }> {
 async function reintentarTrasRefresh<T>(
   config: PeticionConfig,
 ): Promise<{ data: T }> {
-  const { refreshToken, clearSession, setSession } = useAuthStore.getState();
+  const { clearSession, setSession } = useAuthStore.getState();
 
   const cerrarSesion = () => {
     clearSession();
@@ -134,11 +137,6 @@ async function reintentarTrasRefresh<T>(
       window.location.assign(RUTAS_AUTH.login);
     }
   };
-
-  if (!refreshToken) {
-    cerrarSesion();
-    throw new ApiClientError(401);
-  }
 
   if (refreshEnCurso) {
     return new Promise<{ data: T }>((resolve, reject) => {
@@ -155,11 +153,19 @@ async function reintentarTrasRefresh<T>(
 
   refreshEnCurso = true;
   try {
-    const { data } = await peticionSinInterceptores<AuthResponse>({
+    const response = await fetch(BFF_AUTH_ROUTES.refresh, {
       method: "POST",
-      path: API_ROUTES.auth.refresh,
-      body: { refreshToken },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      credentials: "include",
+      body: "{}",
     });
+    if (!response.ok) {
+      throw new ApiClientError(response.status, await parsearCuerpoError(response));
+    }
+    const data = (await parsearCuerpoJson<AuthResponse>(response)) as AuthResponse;
     setSession(data);
     procesarCola(null, data.accessToken);
     return peticion<T>({ ...config, _retry: true });

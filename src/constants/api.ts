@@ -3,12 +3,25 @@ import { BACKEND_DEV_API_URL } from "@/constants/ports";
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? BACKEND_DEV_API_URL;
 
+/** Rutas BFF en el dominio de la app (cookies httpOnly). */
+export const BFF_AUTH_ROUTES = {
+  login: "/api/auth/login",
+  refresh: "/api/auth/refresh",
+  logout: "/api/auth/logout",
+  me: "/api/auth/me",
+} as const;
+
 export const API_ROUTES = {
   trimestre: {
     list: "/trimestre",
   },
   anuncio: {
     list: "/anuncio",
+  },
+  comunicado: {
+    list: "/comunicado",
+    paralelo: (idGrado: number, idParalelo: number) =>
+      `/comunicado/paralelo/${idGrado}/${idParalelo}`,
   },
   auth: {
     login: "/auth/login",
