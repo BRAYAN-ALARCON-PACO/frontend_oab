@@ -7,8 +7,8 @@ import type { AuthResponse, UsuarioPublico } from "@/types";
 
 type AuthState = {
   usuario: UsuarioPublico | null;
+  /** Solo en memoria (no se persiste); la renovación usa cookie httpOnly vía BFF. */
   accessToken: string | null;
-  refreshToken: string | null;
   _hasHydrated: boolean;
   setHasHydrated: (value: boolean) => void;
   setSession: (data: AuthResponse) => void;
@@ -23,7 +23,6 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       usuario: null,
       accessToken: null,
-      refreshToken: null,
       _hasHydrated: false,
 
       setHasHydrated: (value) => set({ _hasHydrated: value }),
@@ -35,7 +34,6 @@ export const useAuthStore = create<AuthState>()(
         set({
           usuario: data.usuario,
           accessToken: data.accessToken,
-          refreshToken: data.refreshToken,
         });
       },
 
@@ -48,16 +46,20 @@ export const useAuthStore = create<AuthState>()(
         set({
           usuario: null,
           accessToken: null,
-          refreshToken: null,
         });
       },
 
       syncSession: async () => {
-        const { accessToken, refreshToken } = get();
-        if (!accessToken && !refreshToken) return;
+        const { usuario, accessToken } = get();
+        if (!usuario && !accessToken) return;
         try {
-          const usuario = await authService.me();
-          set({ usuario });
+          if (!accessToken) {
+            const data = await authService.refresh();
+            set({ accessToken: data.accessToken, usuario: data.usuario });
+            return;
+          }
+          const perfil = await authService.me();
+          set({ usuario: perfil });
         } catch {
           get().clearSession();
         }
@@ -81,8 +83,6 @@ export const useAuthStore = create<AuthState>()(
       name: "oab-auth",
       partialize: (state) => ({
         usuario: state.usuario,
-        accessToken: state.accessToken,
-        refreshToken: state.refreshToken,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

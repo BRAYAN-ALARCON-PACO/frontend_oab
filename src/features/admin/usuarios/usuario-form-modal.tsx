@@ -61,10 +61,9 @@ export function UsuarioFormModal({
   const passwordNueva = modo === "crear" ? String(form.watch("password") ?? "") : "";
 
   const submit = form.handleSubmit(async (values) => {
-    const { confirmPassword: _c, ...rest } = values as FieldValues & {
-      confirmPassword?: string;
-    };
-    await onSubmit(tipo, rest as Record<string, unknown>);
+    const payload = { ...values } as FieldValues & { confirmPassword?: string };
+    delete payload.confirmPassword;
+    await onSubmit(tipo, payload as Record<string, unknown>);
   });
 
   const errors = form.formState.errors;

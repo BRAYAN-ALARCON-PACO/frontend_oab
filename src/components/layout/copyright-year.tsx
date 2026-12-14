@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { site } from "@/config/site";
 
-export function CopyrightYear() {
-  const [year, setYear] = useState<number>(site.footer.copyrightYear);
+function anioActual(): number {
+  return new Date().getFullYear();
+}
 
-  useEffect(() => {
-    setYear(new Date().getFullYear());
-  }, []);
+export function CopyrightYear() {
+  const year = useSyncExternalStore(
+    () => () => {},
+    anioActual,
+    () => site.footer.copyrightYear,
+  );
 
   return <>{year}</>;
 }
