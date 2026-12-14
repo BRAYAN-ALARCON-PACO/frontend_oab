@@ -45,6 +45,9 @@ export const API_ROUTES = {
   },
   supervisa: {
     list: "/supervisa",
+    misEstudiantes: "/supervisa/mis-estudiantes",
+    estudianteSupervisado: (idEstudiante: number) =>
+      `/supervisa/estudiantes/${idEstudiante}`,
     byEstudiante: (id: number) => `/supervisa/estudiante/${id}`,
     byTutor: (id: number) => `/supervisa/tutor/${id}`,
     pair: (idEstudiante: number, idTutor: number) =>

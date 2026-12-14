@@ -1,5 +1,5 @@
-import { TutorEstudiantesPanel } from "@/features/tutor/tutor-estudiantes-panel";
+import { TutorSeleccionEstudiantesPage } from "@/features/tutor/components/tutor-entrada-page";
 
 export default function TutorEstudiantesPage() {
-  return <TutorEstudiantesPanel />;
+  return <TutorSeleccionEstudiantesPage />;
 }

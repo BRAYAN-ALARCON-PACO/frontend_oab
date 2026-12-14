@@ -1,4 +1,5 @@
-import { API_BASE_URL } from "@/constants/api";
+import { API_ROUTES } from "@/constants/api";
+import { apiGet } from "@/lib/api-fetch";
 
 import type { TrimestrePublico } from "../types/trimestre";
 
@@ -8,17 +9,11 @@ export type ListarTrimestresResult = {
 };
 
 export async function listarTrimestresPublicos(): Promise<ListarTrimestresResult> {
-  try {
-    const res = await fetch(`${API_BASE_URL}/trimestre`, {
-      headers: { Accept: "application/json" },
-      next: { revalidate: 120 },
-    });
-    if (!res.ok) {
-      return { items: [], failed: true };
-    }
-    const items = (await res.json()) as TrimestrePublico[];
-    return { items, failed: false };
-  } catch {
+  const items = await apiGet<TrimestrePublico[]>(API_ROUTES.trimestre.list, {
+    revalidate: 120,
+  });
+  if (items === null) {
     return { items: [], failed: true };
   }
+  return { items, failed: false };
 }

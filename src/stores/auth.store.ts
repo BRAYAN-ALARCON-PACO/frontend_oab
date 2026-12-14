@@ -1,3 +1,4 @@
+/** Sesión del dashboard (cliente). Cliente HTTP autenticado: `src/services/api.ts`. */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -27,21 +28,29 @@ export const useAuthStore = create<AuthState>()(
 
       setHasHydrated: (value) => set({ _hasHydrated: value }),
 
-      setSession: (data) =>
+      setSession: (data) => {
+        void import("@/stores/tutor.store").then(({ useTutorStore }) => {
+          useTutorStore.getState().clear();
+        });
         set({
           usuario: data.usuario,
           accessToken: data.accessToken,
           refreshToken: data.refreshToken,
-        }),
+        });
+      },
 
       setUsuario: (usuario) => set({ usuario }),
 
-      clearSession: () =>
+      clearSession: () => {
+        void import("@/stores/tutor.store").then(({ useTutorStore }) => {
+          useTutorStore.getState().clear();
+        });
         set({
           usuario: null,
           accessToken: null,
           refreshToken: null,
-        }),
+        });
+      },
 
       syncSession: async () => {
         const { accessToken, refreshToken } = get();
@@ -60,6 +69,10 @@ export const useAuthStore = create<AuthState>()(
         } catch {
           /* token expirado o sin red */
         } finally {
+          const { limpiarUltimoEstudiante } = await import(
+            "@/features/tutor/actions"
+          );
+          await limpiarUltimoEstudiante().catch(() => undefined);
           get().clearSession();
         }
       },

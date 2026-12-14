@@ -1,3 +1,4 @@
+/** Lecturas públicas en Server Components. Para rutas autenticadas en cliente use `src/services/api.ts`. */
 import { API_BASE_URL } from "@/constants/api";
 
 type ApiGetOptions = {
