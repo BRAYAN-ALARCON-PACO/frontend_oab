@@ -1,113 +1,130 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { listarComunicadosPorParalelo } from "@/features/aviso/services/comunicado.service";
-import type { ComunicadoPublico } from "@/features/aviso/types/comunicado";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { nombreDocenteCorto } from "@/features/tutor/lib/horario-display";
 import { mensajeDesdeApi } from "@/lib/api-error";
-import type {
-  CursoEstudianteSupervisado,
-  EstudianteSupervisado,
-} from "@/schemas/tutor.schema";
+import type { ComunicadosTutor } from "@/schemas/tutor-comunicados.schema";
+import { tutorService } from "@/services/tutor.service";
 
-type Props = {
-  estudiante: EstudianteSupervisado;
-};
-
-function ListaComunicadosCurso({ curso }: { curso: CursoEstudianteSupervisado }) {
-  const [items, setItems] = useState<ComunicadoPublico[]>([]);
-  const [cargando, setCargando] = useState(true);
+export function TutorComunicadosPanel({ idEstudiante }: { idEstudiante: number }) {
+  const [data, setData] = useState<ComunicadosTutor | null>(null);
+  const [idMateria, setIdMateria] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const cargar = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const respuesta = await tutorService.comunicadosEstudiante(
+        idEstudiante,
+        idMateria ? Number(idMateria) : undefined,
+      );
+      setData(respuesta);
+    } catch (err) {
+      setError(mensajeDesdeApi(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [idEstudiante, idMateria]);
+
   useEffect(() => {
-    let activo = true;
-    void listarComunicadosPorParalelo(curso.idGrado, curso.idParalelo)
-      .then((data) => {
-        if (activo) setItems(data);
-      })
-      .catch((err: unknown) => {
-        if (activo) {
-          setItems([]);
-          setError(mensajeDesdeApi(err));
-        }
-      })
-      .finally(() => {
-        if (activo) setCargando(false);
-      });
+    const timer = window.setTimeout(() => {
+      void cargar();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [cargar]);
 
-    return () => {
-      activo = false;
-    };
-  }, [curso.idGrado, curso.idParalelo]);
+  const items = useMemo(() => {
+    const lista = data?.items ?? [];
+    const q = busqueda.trim().toLowerCase();
+    if (!q) return lista;
+    return lista.filter(
+      (item) =>
+        item.titulo.toLowerCase().includes(q) ||
+        item.descripcion.toLowerCase().includes(q),
+    );
+  }, [data?.items, busqueda]);
 
-  return (
-    <>
-      {cargando ? (
-        <p className="text-muted-foreground text-sm">Cargando…</p>
-      ) : null}
-      {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      {!cargando && !error && items.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          No hay comunicados para este curso.
-        </p>
-      ) : null}
-      <ul className="space-y-3">
-        {items.map((item) => (
-          <li
-            key={item.idComunicado}
-            className="rounded-lg border p-4 text-sm"
-          >
-            <p className="font-medium">{item.titulo}</p>
-            <p className="text-muted-foreground">
-              {item.fechaEvento} · {item.horaEvento.slice(0, 5)}
-              {item.materia?.nombre ? ` · ${item.materia.nombre}` : ""}
-            </p>
-            <p className="mt-2 whitespace-pre-wrap">{item.descripcion}</p>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
+  if (loading && !data) {
+    return (
+      <div className="space-y-3" aria-busy="true">
+        <Skeleton className="h-10 w-full max-w-md" />
+        <Skeleton className="h-48 w-full" />
+      </div>
+    );
+  }
 
-function SinCursoVigente() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Comunicados del curso</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-muted-foreground text-sm">
-          No hay inscripción vigente para este estudiante; no se pueden cargar
-          comunicados.
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
-
-export function TutorComunicadosPanel({ estudiante }: Props) {
-  const curso = estudiante.curso;
-
-  if (!curso) {
-    return <SinCursoVigente />;
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="py-8 text-sm text-muted-foreground">{error}</CardContent>
+      </Card>
+    );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Comunicados del curso</CardTitle>
-        <p className="text-muted-foreground text-sm">
-          {curso.nivel} · {curso.grado} {curso.paralelo}
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <ListaComunicadosCurso
-          key={`${curso.idGrado}-${curso.idParalelo}`}
-          curso={curso}
-        />
-      </CardContent>
-    </Card>
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-4">
+        <div className="min-w-[180px] flex-1 space-y-1.5">
+          <Label htmlFor="busqueda-comunicado">Buscar</Label>
+          <Input
+            id="busqueda-comunicado"
+            placeholder="Título o descripción…"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+          />
+        </div>
+        <div className="min-w-[180px] space-y-1.5">
+          <Label htmlFor="materia-comunicado">Materia</Label>
+          <select
+            id="materia-comunicado"
+            className="h-11 w-full rounded-xl border border-border bg-card px-3 text-sm"
+            value={idMateria}
+            onChange={(e) => setIdMateria(e.target.value)}
+          >
+            <option value="">Todas (del horario)</option>
+            {(data?.materias ?? []).map((m) => (
+              <option key={m.idMateria} value={m.idMateria}>
+                {m.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {!items.length ? (
+        <Card>
+          <CardContent className="py-8 text-sm text-muted-foreground">
+            No hay comunicados para el curso y filtros seleccionados.
+          </CardContent>
+        </Card>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((item) => (
+            <li key={item.idComunicado}>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">{item.titulo}</CardTitle>
+                  <p className="text-xs text-muted-foreground">
+                    {item.fechaEvento} · {item.horaEvento.slice(0, 5)} ·{" "}
+                    {item.materia.nombre} · {nombreDocenteCorto(item.docente)}
+                  </p>
+                </CardHeader>
+                <CardContent className="whitespace-pre-wrap text-sm text-muted-foreground">
+                  {item.descripcion}
+                </CardContent>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

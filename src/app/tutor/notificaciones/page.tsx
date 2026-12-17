@@ -1,5 +1,7 @@
-import { SeccionProximamente } from "@/features/tutor/components/seccion-proximamente";
+import { TutorNotificacionesPanel } from "@/features/tutor/components/tutor-notificaciones-panel";
+
+export const instant = false;
 
 export default function TutorNotificacionesPage() {
-  return <SeccionProximamente titulo="Notificaciones" />;
+  return <TutorNotificacionesPanel />;
 }

@@ -1,5 +1,12 @@
-import { SeccionProximamente } from "@/features/tutor/components/seccion-proximamente";
+import { TutorObservacionesPanelCliente } from "@/features/tutor/components/tutor-observaciones-panel-cliente";
 
-export default function TutorObservacionesPage() {
-  return <SeccionProximamente titulo="Observaciones" />;
+export const instant = false;
+
+export default async function TutorObservacionesPage({
+  params,
+}: {
+  params: Promise<{ idEstudiante: string }>;
+}) {
+  const { idEstudiante } = await params;
+  return <TutorObservacionesPanelCliente idParam={idEstudiante} />;
 }

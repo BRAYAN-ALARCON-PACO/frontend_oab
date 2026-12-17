@@ -178,7 +178,7 @@ Cada feature puede incluir: `components/`, `hooks/`, `services/`, `actions.ts` (
 - **`"use client"`** solo si hay estado React, efectos, hooks de navegación o eventos.
 - Formularios: **RHF + Zod**; mensajes de error al usuario con **`mensajeDesdeApi`**.
 - Rutas nuevas del backend: añadir primero en **`API_ROUTES`**, luego servicio en `features/` o `services/`.
-- **PPR / `cacheComponents`:** evitar `new Date()` u otras fuentes no deterministas en el render inicial del cliente; usar patrones como `CopyrightYear` + `useSyncExternalStore` o datos del servidor.
+- **PPR / `cacheComponents`:** evitar `new Date()` u otras fuentes no deterministas en el render inicial del cliente; usar patrones como `CopyrightYear` + `useSyncExternalStore` o datos del servidor. En rutas 100 % cliente (auth, `useRouter`, fetch en `useEffect`), exportar `export const instant = false` en `page.tsx` (o layout) para que Next no intente validar navegación instantánea en ese segmento.
 - **Idioma:** UI y copy en español; nombres de dominio escolar (paralelo, RUDE, trimestre) consistentes con el backend.
 - Modales y diálogos: componentes en `components/ui/` (p. ej. Radix Dialog).
 
