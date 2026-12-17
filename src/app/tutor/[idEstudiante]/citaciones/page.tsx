@@ -1,5 +1,12 @@
-import { SeccionProximamente } from "@/features/tutor/components/seccion-proximamente";
+import { TutorCitacionesPanelCliente } from "@/features/tutor/components/tutor-citaciones-panel-cliente";
 
-export default function TutorCitacionesPage() {
-  return <SeccionProximamente titulo="Citaciones" />;
+export const instant = false;
+
+export default async function TutorCitacionesPage({
+  params,
+}: {
+  params: Promise<{ idEstudiante: string }>;
+}) {
+  const { idEstudiante } = await params;
+  return <TutorCitacionesPanelCliente idParam={idEstudiante} />;
 }

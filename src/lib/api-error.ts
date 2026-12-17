@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import type { ErrorApi } from "@/types/api";
 
 export class ApiClientError extends Error {
@@ -23,7 +25,14 @@ export function mensajeDesdeApi(error: unknown): string {
   if (error instanceof ApiClientError) {
     return error.message;
   }
+  if (error instanceof z.ZodError) {
+    return "No se pudo interpretar la respuesta del servidor. Recarga la página o intenta más tarde.";
+  }
   if (error instanceof Error) {
+    const msg = error.message.trim();
+    if (msg.startsWith("[") && msg.includes("invalid_value")) {
+      return "No se pudo interpretar la respuesta del servidor. Recarga la página o intenta más tarde.";
+    }
     return error.message;
   }
   return "Error de conexión";

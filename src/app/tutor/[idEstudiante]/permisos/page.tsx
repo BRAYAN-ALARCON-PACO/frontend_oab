@@ -1,5 +1,12 @@
-import { SeccionProximamente } from "@/features/tutor/components/seccion-proximamente";
+import { TutorPermisosPanelCliente } from "@/features/tutor/components/tutor-permisos-panel-cliente";
 
-export default function TutorPermisosPage() {
-  return <SeccionProximamente titulo="Permisos" />;
+export const instant = false;
+
+export default async function TutorPermisosPage({
+  params,
+}: {
+  params: Promise<{ idEstudiante: string }>;
+}) {
+  const { idEstudiante } = await params;
+  return <TutorPermisosPanelCliente idParam={idEstudiante} />;
 }

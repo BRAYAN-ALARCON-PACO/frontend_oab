@@ -1,16 +1,12 @@
-"use client";
+import { TutorComunicadosPanelCliente } from "@/features/tutor/components/tutor-comunicados-panel-cliente";
 
-import { TutorComunicadosPanel } from "@/features/tutor/components/tutor-comunicados-panel";
-import { useTutorStore } from "@/stores/tutor.store";
+export const instant = false;
 
-export default function TutorComunicadosPage() {
-  const estudiante = useTutorStore((s) => s.estudianteActivo);
-  if (!estudiante) {
-    return (
-      <p className="text-muted-foreground text-sm">
-        Cargando datos del estudiante…
-      </p>
-    );
-  }
-  return <TutorComunicadosPanel estudiante={estudiante} />;
+export default async function TutorComunicadosPage({
+  params,
+}: {
+  params: Promise<{ idEstudiante: string }>;
+}) {
+  const { idEstudiante } = await params;
+  return <TutorComunicadosPanelCliente idParam={idEstudiante} />;
 }

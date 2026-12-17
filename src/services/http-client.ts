@@ -17,6 +17,7 @@ type PeticionConfig = {
   path: string;
   method: MetodoHttp;
   body?: unknown;
+  formData?: FormData;
   _retry?: boolean;
 };
 
@@ -46,11 +47,13 @@ function esRutaSinRefresh(path: string) {
   );
 }
 
-function headersConAuth(): HeadersInit {
+function headersConAuth(json = true): HeadersInit {
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
     Accept: "application/json",
   };
+  if (json) {
+    headers["Content-Type"] = "application/json";
+  }
   const token = useAuthStore.getState().accessToken;
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -64,10 +67,11 @@ async function peticionSinInterceptores<T>(
   const url = `${API_BASE_URL}${config.path}`;
   const response = await fetch(url, {
     method: config.method,
-    headers: headersConAuth(),
+    headers: headersConAuth(!config.formData),
     credentials: "include",
     body:
-      config.body !== undefined ? JSON.stringify(config.body) : undefined,
+      config.formData ??
+      (config.body !== undefined ? JSON.stringify(config.body) : undefined),
   });
 
   if (response.ok) {
@@ -190,5 +194,8 @@ export const api = {
   },
   delete<T>(path: string) {
     return peticion<T>({ method: "DELETE", path });
+  },
+  postFormData<T>(path: string, formData: FormData) {
+    return peticion<T>({ method: "POST", path, formData });
   },
 };
