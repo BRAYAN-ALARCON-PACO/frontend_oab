@@ -47,5 +47,7 @@ export const notasTutorSchema = z.object({
 });
 
 export type TrimestreNotasTutor = z.infer<typeof trimestreNotasTutorSchema>;
+export type ActividadNotaTutor = z.infer<typeof actividadNotaTutorSchema>;
+export type CategoriaNotaTutor = z.infer<typeof categoriaNotaTutorSchema>;
 export type MateriaNotaTutor = z.infer<typeof materiaNotaTutorSchema>;
 export type NotasTutor = z.infer<typeof notasTutorSchema>;

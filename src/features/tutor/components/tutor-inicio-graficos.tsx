@@ -15,24 +15,30 @@ function iniciales(hijo: EstadisticaHijoPanel): string {
   return (n + p).toUpperCase() || "?";
 }
 
+function colorBarraNota(nota: number): string {
+  if (nota >= 70) return "bg-emerald-500";
+  if (nota >= 51) return "bg-amber-500";
+  return "bg-orange-500";
+}
+
 export function GraficoPromediosHijos({
   hijos,
 }: {
   hijos: EstadisticaHijoPanel[];
 }) {
-  const conNota = hijos.filter((h) => h.promedioGeneral != null);
+  const conNota = hijos.filter((h) => h.promedioGestionAcumulado != null);
   if (!conNota.length) {
     return (
       <p className="text-sm text-muted-foreground">
-        Aún no hay promedios del trimestre vigente.
+        Aún no hay promedios acumulados en la gestión.
       </p>
     );
   }
 
   return (
-    <div className="space-y-4" role="img" aria-label="Promedios por hijo">
+    <div className="space-y-4" role="img" aria-label="Promedios acumulados por hijo">
       {conNota.map((hijo) => {
-        const nota = hijo.promedioGeneral ?? 0;
+        const nota = hijo.promedioGestionAcumulado ?? 0;
         const pct = Math.min(100, Math.max(0, (nota / MAX_NOTA) * 100));
         return (
           <div key={hijo.idEstudiante} className="space-y-1.5">
@@ -54,15 +60,73 @@ export function GraficoPromediosHijos({
               <div
                 className={cn(
                   "h-full rounded-full transition-[width] duration-700 ease-out",
-                  nota >= 70
-                    ? "bg-emerald-500"
-                    : nota >= 51
-                      ? "bg-amber-500"
-                      : "bg-orange-500",
+                  colorBarraNota(nota),
                 )}
                 style={{ width: `${pct}%` }}
               />
             </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function segmentosAsistencia(resumen: {
+  presentes: number;
+  atrasos: number;
+  faltas: number;
+  permisos: number;
+  total: number;
+}) {
+  const total = resumen.total || 1;
+  return [
+    { key: "P", n: resumen.presentes, className: "bg-emerald-500" },
+    { key: "A", n: resumen.atrasos, className: "bg-amber-500" },
+    { key: "F", n: resumen.faltas, className: "bg-orange-500" },
+    { key: "J", n: resumen.permisos, className: "bg-sky-500" },
+  ]
+    .filter((s) => s.n > 0)
+    .map((s) => ({ ...s, pct: (s.n / total) * 100 }));
+}
+
+function BarraAsistenciaTrimestres({
+  trimestres,
+}: {
+  trimestres: EstadisticaHijoPanel["asistenciaPorTrimestre"];
+}) {
+  if (!trimestres.length) {
+    return <div className="h-3 rounded-full bg-muted-foreground/15" />;
+  }
+  const pesos = trimestres.map((t) => Math.max(t.total, 1));
+  const pesoTotal = pesos.reduce((a, b) => a + b, 0);
+
+  return (
+    <div
+      className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-muted"
+      role="presentation"
+    >
+      {trimestres.map((tri, index) => {
+        const segmentos = segmentosAsistencia(tri);
+        const ancho = (pesos[index] / pesoTotal) * 100;
+        return (
+          <div
+            key={tri.idTrimestre}
+            className="flex h-full min-w-0 overflow-hidden rounded-sm first:rounded-l-full last:rounded-r-full"
+            style={{ width: `${ancho}%` }}
+            title={`Trimestre ${tri.numero}: ${tri.porcentajeAsistencia.toFixed(0)}% (${tri.total} registros)`}
+          >
+            {segmentos.length ? (
+              segmentos.map((s) => (
+                <div
+                  key={s.key}
+                  className={cn("h-full", s.className)}
+                  style={{ width: `${s.pct}%` }}
+                />
+              ))
+            ) : (
+              <div className="size-full bg-muted-foreground/12" />
+            )}
           </div>
         );
       })}
@@ -79,13 +143,9 @@ export function GraficoAsistenciaHijos({
     <div className="space-y-4" role="img" aria-label="Asistencia por hijo">
       {hijos.map((hijo) => {
         const r = hijo.resumenAsistencia;
-        const total = r.total || 1;
-        const segmentos = [
-          { key: "P", n: r.presentes, className: "bg-emerald-500" },
-          { key: "A", n: r.atrasos, className: "bg-amber-500" },
-          { key: "F", n: r.faltas, className: "bg-orange-500" },
-          { key: "J", n: r.permisos, className: "bg-sky-500" },
-        ].filter((s) => s.n > 0);
+        const trimestres = hijo.asistenciaPorTrimestre.length
+          ? hijo.asistenciaPorTrimestre
+          : [];
 
         return (
           <div key={hijo.idEstudiante} className="space-y-1.5">
@@ -94,23 +154,25 @@ export function GraficoAsistenciaHijos({
                 {nombreCompletoEstudiante(hijo)}
               </span>
               <span className="shrink-0 tabular-nums text-muted-foreground">
-                {r.porcentajeAsistencia.toFixed(0)}%
+                {r.total > 0
+                  ? `${r.porcentajeAsistencia.toFixed(0)}%`
+                  : "Sin registros"}
               </span>
             </div>
-            <div className="flex h-3 overflow-hidden rounded-full bg-muted">
-              {segmentos.length ? (
-                segmentos.map((s) => (
-                  <div
-                    key={s.key}
-                    className={cn("h-full", s.className)}
-                    style={{ width: `${(s.n / total) * 100}%` }}
-                    title={`${s.key}: ${s.n}`}
-                  />
-                ))
-              ) : (
-                <div className="h-full w-full bg-muted-foreground/15" />
-              )}
-            </div>
+            <BarraAsistenciaTrimestres trimestres={trimestres} />
+            {trimestres.length > 0 ? (
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground">
+                {trimestres.map((tri) => (
+                  <span key={tri.idTrimestre}>
+                    T{tri.numero}
+                    {tri.estado ? " · vigente" : ""}:{" "}
+                    {tri.total > 0
+                      ? `${tri.porcentajeAsistencia.toFixed(0)}%`
+                      : "—"}
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </div>
         );
       })}
