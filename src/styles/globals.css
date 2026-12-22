@@ -24,6 +24,9 @@
   --input: #d5deee;
   --ring: #0ea5e9;
   --radius: 0.9rem;
+  --chart-lead: #0d9488;
+  --chart-2: #0ea5e9;
+  --chart-3: #6366f1;
 }
 
 .dark {
@@ -45,6 +48,9 @@
   --border: #1e3a5f66;
   --input: #1e3a5f80;
   --ring: #38bdf8;
+  --chart-lead: #2dd4bf;
+  --chart-2: #38bdf8;
+  --chart-3: #818cf8;
   --shadow-card: 0 16px 48px -18px rgb(0 0 0 / 0.72);
   --shadow-float: 0 22px 56px -22px rgb(0 0 0 / 0.78);
   --shadow-glass: 0 24px 60px -28px rgb(0 0 0 / 0.68);

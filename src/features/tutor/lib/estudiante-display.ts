@@ -6,6 +6,16 @@ export function nombreCompletoEstudiante(estudiante: EstudianteSupervisado) {
     .join(" ");
 }
 
+export function nombreCompletoPersona(persona: {
+  nombre: string;
+  paterno: string;
+  materno: string;
+}) {
+  return [persona.nombre, persona.paterno, persona.materno]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function etiquetaCursoEstudiante(estudiante: EstudianteSupervisado) {
   const curso = estudiante.curso;
   if (!curso) return null;
