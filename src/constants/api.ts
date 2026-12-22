@@ -56,6 +56,49 @@ export const API_ROUTES = {
   estudiante: {
     list: "/estudiante",
     byId: (id: number) => `/estudiante/${id}`,
+    miResumen: "/estudiante/mi-resumen",
+    misNotas: (idTrimestre?: number) => {
+      const base = "/estudiante/mis-notas";
+      if (idTrimestre == null) return base;
+      return `${base}?idTrimestre=${idTrimestre}`;
+    },
+    miAsistencia: (params?: { mes?: string; estado?: string }) => {
+      const base = "/estudiante/mi-asistencia";
+      const query = new URLSearchParams();
+      if (params?.mes) query.set("mes", params.mes);
+      if (params?.estado) query.set("estado", params.estado);
+      const qs = query.toString();
+      return qs ? `${base}?${qs}` : base;
+    },
+    misObservaciones: (params?: { tipo?: string; idMateria?: number }) => {
+      const base = "/estudiante/mis-observaciones";
+      const query = new URLSearchParams();
+      if (params?.tipo) query.set("tipo", params.tipo);
+      if (params?.idMateria != null) {
+        query.set("idMateria", String(params.idMateria));
+      }
+      const qs = query.toString();
+      return qs ? `${base}?${qs}` : base;
+    },
+    misCitaciones: (estado?: string) => {
+      const base = "/estudiante/mis-citaciones";
+      if (!estado) return base;
+      return `${base}?estado=${estado}`;
+    },
+    misComunicados: (idMateria?: number) => {
+      const base = "/estudiante/mis-comunicados";
+      if (idMateria == null) return base;
+      return `${base}?idMateria=${idMateria}`;
+    },
+    miHorario: "/estudiante/mi-horario",
+    misAlertas: "/estudiante/mis-alertas",
+    orientacion: {
+      catalogo: "/estudiante/orientacion/catalogo",
+      misRespuestas: "/estudiante/orientacion/mis-respuestas",
+      respuestas: "/estudiante/orientacion/respuestas",
+      resultados: "/estudiante/orientacion/resultados",
+    },
+    miInformeVocacional: "/estudiante/mi-informe-vocacional",
   },
   tutor: {
     list: "/tutor",

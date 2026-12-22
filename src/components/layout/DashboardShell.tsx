@@ -1,10 +1,17 @@
 "use client";
 
 import {
+  AlertTriangle,
+  Bell,
   BookOpen,
+  CalendarDays,
+  ClipboardList,
+  Compass,
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  Megaphone,
+  MessageSquare,
   Shield,
   UserCircle,
   Users,
@@ -40,7 +47,15 @@ const NAV_POR_ROL: Record<NombreRol, NavItem[]> = {
     { href: "/docente/perfil", label: "Mi perfil", icon: UserCircle },
   ],
   [ROLES.ESTUDIANTE]: [
-    { href: "/estudiante/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/estudiante/dashboard", label: "Inicio", icon: LayoutDashboard },
+    { href: "/estudiante/notas", label: "Notas", icon: ClipboardList },
+    { href: "/estudiante/asistencia", label: "Asistencia", icon: CalendarDays },
+    { href: "/estudiante/observaciones", label: "Observaciones", icon: MessageSquare },
+    { href: "/estudiante/alertas", label: "Alertas", icon: AlertTriangle },
+    { href: "/estudiante/comunicados", label: "Comunicados", icon: Megaphone },
+    { href: "/estudiante/horario", label: "Horario", icon: CalendarDays },
+    { href: "/estudiante/citaciones", label: "Citaciones", icon: Bell },
+    { href: "/estudiante/orientacion", label: "Orientación", icon: Compass },
     { href: "/estudiante/perfil", label: "Mi perfil", icon: UserCircle },
   ],
   [ROLES.TUTOR]: [
