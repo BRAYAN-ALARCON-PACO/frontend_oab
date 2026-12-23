@@ -1,0 +1,168 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DocenteEstudianteMateriaSelect } from "@/features/docente/components/docente-estudiante-materia-select";
+import { DocenteMateriaSelect } from "@/features/docente/components/docente-materia-context-select";
+import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
+import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
+import { mensajeDesdeApi } from "@/lib/api-error";
+import {
+  crearObservacionDocente,
+  fetchObservacionesDocente,
+} from "@/services/docente.service";
+import { useAuthStore } from "@/stores/auth.store";
+import { useDocenteStore } from "@/stores/docente.store";
+import toast from "react-hot-toast";
+
+function nombreEstudiante(obs: {
+  estudiante?: { usuario?: { nombre: string; paterno: string; materno?: string } };
+}) {
+  const u = obs.estudiante?.usuario;
+  if (!u) return "Estudiante";
+  return [u.paterno, u.materno, u.nombre].filter(Boolean).join(" ");
+}
+
+export function DocenteObservacionesPanel() {
+  const usuario = useAuthStore((s) => s.usuario);
+  const gestion = useDocenteStore((s) => s.gestion);
+  const curso = useDocenteStore((s) => s.curso);
+  const [idMateria, setIdMateria] = useState<number | null>(
+    useDocenteStore.getState().idMateria,
+  );
+  const [items, setItems] = useState<Awaited<ReturnType<typeof fetchObservacionesDocente>>>([]);
+  const [busqueda, setBusqueda] = useState("");
+  const [idEstudiante, setIdEstudiante] = useState<number | null>(null);
+  const [form, setForm] = useState({
+    motivo: "",
+    descripcion: "",
+    tipo: "FELICITACION",
+    fecha: new Date().toISOString().slice(0, 10),
+  });
+
+  const cargar = useCallback(async () => {
+    if (!usuario) return;
+    try {
+      setItems(await fetchObservacionesDocente(usuario.idUsuario));
+    } catch (e) {
+      toast.error(mensajeDesdeApi(e));
+    }
+  }, [usuario]);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  const filtrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter((o) => nombreEstudiante(o).toLowerCase().includes(q));
+  }, [items, busqueda]);
+
+  const crear = async () => {
+    if (idMateria == null || idEstudiante == null) {
+      toast.error("Elige materia y estudiante");
+      return;
+    }
+    try {
+      await crearObservacionDocente({
+        ...form,
+        idUsuarioEstudiante: idEstudiante,
+        idMateria,
+      });
+      toast.success("Observación registrada");
+      setForm((f) => ({ ...f, motivo: "", descripcion: "" }));
+      setIdEstudiante(null);
+      void cargar();
+    } catch (e) {
+      toast.error(mensajeDesdeApi(e));
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <DocenteSectionHeader
+        title="Observaciones"
+        subtitle="Reconocimientos y seguimiento conductual"
+      />
+      <Input
+        placeholder="Buscar por estudiante…"
+        value={busqueda}
+        onChange={(e) => setBusqueda(e.target.value)}
+        className="max-w-sm"
+      />
+      <div className="glass-card space-y-4 rounded-2xl border p-4">
+        <p className="text-sm font-medium">Nueva observación</p>
+        <DocenteMateriaSelect value={idMateria} onChange={setIdMateria} />
+        <DocenteEstudianteMateriaSelect
+          idMateria={idMateria}
+          gestion={gestion ?? undefined}
+          curso={curso}
+          valueMode="usuario"
+          value={idEstudiante}
+          onChange={setIdEstudiante}
+        />
+        <div className="space-y-1">
+          <label className="text-sm font-medium">Motivo</label>
+          <Input
+            placeholder="Resumen breve"
+            value={form.motivo}
+            onChange={(e) => setForm((f) => ({ ...f, motivo: e.target.value }))}
+          />
+        </div>
+        <div className="space-y-1">
+          <label className="text-sm font-medium">Descripción</label>
+          <Input
+            placeholder="Detalle de la observación"
+            value={form.descripcion}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, descripcion: e.target.value }))
+            }
+          />
+        </div>
+        <div className="space-y-1">
+          <label className="text-sm font-medium">Tipo</label>
+          <select
+            className="w-full max-w-md rounded-lg border bg-background px-2 py-1.5 text-sm"
+            value={form.tipo}
+            onChange={(e) => setForm((f) => ({ ...f, tipo: e.target.value }))}
+          >
+            <option value="FELICITACION">Felicitación</option>
+            <option value="LEVE">Leve</option>
+            <option value="GRAVE">Grave</option>
+          </select>
+        </div>
+        <div className="space-y-1">
+          <label className="text-sm font-medium">Fecha</label>
+          <Input
+            type="date"
+            value={form.fecha}
+            onChange={(e) => setForm((f) => ({ ...f, fecha: e.target.value }))}
+            className="max-w-xs"
+          />
+        </div>
+        <Button type="button" size="sm" onClick={() => void crear()}>
+          Guardar
+        </Button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {filtrados.map((o) => (
+          <DocenteFeedCard
+            key={o.idObservacion}
+            title={nombreEstudiante(o)}
+            subtitle={o.motivo}
+            fecha={o.fecha}
+            chips={[
+              { label: o.tipo, variant: o.tipo === "GRAVE" ? "warn" : "ok" },
+              ...(o.materia ? [{ label: o.materia.nombre }] : []),
+            ]}
+          >
+            {o.descripcion}
+          </DocenteFeedCard>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -20,6 +20,8 @@ export const API_ROUTES = {
   },
   comunicado: {
     list: "/comunicado",
+    docente: (idUsuarioDocente: number) =>
+      `/comunicado/docente/${idUsuarioDocente}`,
     paralelo: (idGrado: number, idParalelo: number) =>
       `/comunicado/paralelo/${idGrado}/${idParalelo}`,
     tutorEstudiante: (idEstudiante: number, idMateria?: number) => {
@@ -52,6 +54,231 @@ export const API_ROUTES = {
   docente: {
     list: "/docente",
     byId: (id: number) => `/docente/${id}`,
+    miContexto: (gestion?: number) => {
+      const base = "/docente/mi-contexto";
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    miHorario: (gestion?: number) => {
+      const base = "/docente/mi-horario";
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    miInicio: (gestion?: number) => {
+      const base = "/docente/mi-inicio";
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    estudiantesCurso: (
+      idGrado: number,
+      idParalelo: number,
+      gestion?: number,
+    ) => {
+      const base = `/docente/cursos/${idGrado}/${idParalelo}/estudiantes`;
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    permisosCurso: (
+      idGrado: number,
+      idParalelo: number,
+      params?: {
+        gestion?: number;
+        fecha?: string;
+        desde?: string;
+        hasta?: string;
+        alcance?: "todos" | "vigentes";
+      },
+    ) => {
+      const base = `/docente/cursos/${idGrado}/${idParalelo}/permisos-asistencia`;
+      const query = new URLSearchParams();
+      if (params?.gestion != null) query.set("gestion", String(params.gestion));
+      if (params?.fecha) query.set("fecha", params.fecha);
+      if (params?.desde) query.set("desde", params.desde);
+      if (params?.hasta) query.set("hasta", params.hasta);
+      if (params?.alcance) query.set("alcance", params.alcance);
+      const qs = query.toString();
+      return qs ? `${base}?${qs}` : base;
+    },
+    estudiantesMateria: (
+      idMateria: number,
+      params?: { gestion?: number; idGrado?: number; idParalelo?: number },
+    ) => {
+      const base = `/docente/materias/${idMateria}/estudiantes`;
+      const query = new URLSearchParams();
+      if (params?.gestion != null) query.set("gestion", String(params.gestion));
+      if (params?.idGrado != null) query.set("idGrado", String(params.idGrado));
+      if (params?.idParalelo != null) {
+        query.set("idParalelo", String(params.idParalelo));
+      }
+      const qs = query.toString();
+      return qs ? `${base}?${qs}` : base;
+    },
+    asistenciaParaleloFecha: (
+      idGrado: number,
+      idParalelo: number,
+      fecha: string,
+      gestion?: number,
+    ) => {
+      const query = new URLSearchParams({ fecha });
+      if (gestion != null) query.set("gestion", String(gestion));
+      return `/docente/cursos/${idGrado}/${idParalelo}/asistencia?${query.toString()}`;
+    },
+    libretaTrimestre: (
+      idGrado: number,
+      idParalelo: number,
+      idMateria: number,
+      idTrimestre: number,
+      gestion?: number,
+    ) => {
+      const base = `/docente/cursos/${idGrado}/${idParalelo}/materias/${idMateria}/trimestres/${idTrimestre}/libreta`;
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    boletinMateria: (
+      idGrado: number,
+      idParalelo: number,
+      idMateria: number,
+      gestion?: number,
+    ) => {
+      const base = `/docente/cursos/${idGrado}/${idParalelo}/materias/${idMateria}/boletin`;
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    alertasMateria: (
+      idMateria: number,
+      params?: { gestion?: number; idGrado?: number; idParalelo?: number },
+    ) => {
+      const base = `/docente/materias/${idMateria}/alertas`;
+      const query = new URLSearchParams();
+      if (params?.gestion != null) query.set("gestion", String(params.gestion));
+      if (params?.idGrado != null) query.set("idGrado", String(params.idGrado));
+      if (params?.idParalelo != null) {
+        query.set("idParalelo", String(params.idParalelo));
+      }
+      const qs = query.toString();
+      return qs ? `${base}?${qs}` : base;
+    },
+    tutoresInscripcion: (idInscripcion: number, gestion?: number) => {
+      const base = `/docente/inscripciones/${idInscripcion}/tutores`;
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    notificacionesMias: (gestion?: number) => {
+      const base = "/docente/notificaciones/mias";
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    categorias: (gestion?: number) => {
+      const base = "/docente/categorias";
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    misActividades: (params?: {
+      gestion?: number;
+      idGrado?: number;
+      idParalelo?: number;
+      idMateria?: number;
+      idTrimestre?: number;
+    }) => {
+      const base = "/docente/mis-actividades";
+      const query = new URLSearchParams();
+      if (params?.gestion != null) query.set("gestion", String(params.gestion));
+      if (params?.idGrado != null) query.set("idGrado", String(params.idGrado));
+      if (params?.idParalelo != null) {
+        query.set("idParalelo", String(params.idParalelo));
+      }
+      if (params?.idMateria != null) {
+        query.set("idMateria", String(params.idMateria));
+      }
+      if (params?.idTrimestre != null) {
+        query.set("idTrimestre", String(params.idTrimestre));
+      }
+      const qs = query.toString();
+      return qs ? `${base}?${qs}` : base;
+    },
+    crearActividad: (gestion?: number) => {
+      const base = "/docente/mis-actividades";
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    actividad: (id: number, gestion?: number) => {
+      const base = `/docente/mis-actividades/${id}`;
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    matrizEvaluaciones: (idActividad: number, gestion?: number) => {
+      const base = `/docente/actividades/${idActividad}/evaluaciones`;
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    evaluaciones: (gestion?: number) => {
+      const base = "/docente/evaluaciones";
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    evaluacionesLote: (gestion?: number) => {
+      const base = "/docente/evaluaciones/lote";
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    evaluacion: (id: number, gestion?: number) => {
+      const base = `/docente/evaluaciones/${id}`;
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    consolidadoNotas: (params: {
+      gestion?: number;
+      idGrado: number;
+      idParalelo: number;
+      idMateria: number;
+      idTrimestre: number;
+    }) => {
+      const query = new URLSearchParams();
+      if (params.gestion != null) query.set("gestion", String(params.gestion));
+      query.set("idGrado", String(params.idGrado));
+      query.set("idParalelo", String(params.idParalelo));
+      query.set("idMateria", String(params.idMateria));
+      query.set("idTrimestre", String(params.idTrimestre));
+      return `/docente/consolidado-notas?${query.toString()}`;
+    },
+    asesoriaPanorama: (
+      idGrado: number,
+      idParalelo: number,
+      gestion?: number,
+    ) => {
+      const base = `/docente/asesoria/${idGrado}/${idParalelo}/panorama`;
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    asesoriaRiesgo: (
+      idGrado: number,
+      idParalelo: number,
+      gestion?: number,
+    ) => {
+      const base = `/docente/asesoria/${idGrado}/${idParalelo}/seguimiento-riesgo`;
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    asesoriaConsejo: (
+      idGrado: number,
+      idParalelo: number,
+      gestion?: number,
+    ) => {
+      const base = `/docente/asesoria/${idGrado}/${idParalelo}/consejo`;
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    consejoMaterias: (gestion?: number) => {
+      const base = "/docente/consejo";
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+  },
+  consejo: {
+    list: "/consejo",
+    byId: (id: number) => `/consejo/${id}`,
+    generar: "/consejo/generar",
+    actualizar: (id: number) => `/consejo/${id}`,
   },
   estudiante: {
     list: "/estudiante",
