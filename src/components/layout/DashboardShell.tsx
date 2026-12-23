@@ -25,6 +25,8 @@ import { Button } from "@/components/ui/button";
 import { ROLES, type NombreRol } from "@/constants/roles";
 import { nombreCompleto } from "@/lib/usuario-display";
 import { cn } from "@/lib/utils";
+import { DocenteContextoBar } from "@/features/docente/components/docente-contexto-bar";
+import { SECCIONES_DOCENTE } from "@/features/docente/lib/secciones";
 import { SelectorEstudiante } from "@/features/tutor/components/selector-estudiante";
 import { limpiarUltimoEstudiante } from "@/features/tutor/actions";
 import { useAuthStore } from "@/stores/auth.store";
@@ -38,14 +40,17 @@ const NAV_POR_ROL: Record<NombreRol, NavItem[]> = {
     { href: "/admin/usuarios", label: "Usuarios", icon: Users },
     { href: "/admin/roles", label: "Roles", icon: Shield },
     { href: "/admin/supervision", label: "Supervisión", icon: BookOpen },
+    { href: "/admin/consejo", label: "Consejo", icon: ClipboardList },
     { href: "/admin/perfil", label: "Mi perfil", icon: UserCircle },
   ],
-  [ROLES.DOCENTE]: [
-    { href: "/docente/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/docente/estudiantes", label: "Estudiantes", icon: GraduationCap },
-    { href: "/docente/docentes", label: "Docentes", icon: Users },
+  [ROLES.DOCENTE]: SECCIONES_DOCENTE.map((s) => ({
+    href: s.href,
+    label: s.label,
+    icon: s.icon,
+  })).concat([
+    { href: "/docente/notificaciones", label: "Notificaciones", icon: Bell },
     { href: "/docente/perfil", label: "Mi perfil", icon: UserCircle },
-  ],
+  ]),
   [ROLES.ESTUDIANTE]: [
     { href: "/estudiante/dashboard", label: "Inicio", icon: LayoutDashboard },
     { href: "/estudiante/notas", label: "Notas", icon: ClipboardList },
@@ -165,6 +170,7 @@ function PanelMain({
             {titulo ?? "Panel"}
           </h1>
           {rol === ROLES.TUTOR ? <SelectorEstudiante /> : null}
+          {rol === ROLES.DOCENTE ? <DocenteContextoBar /> : null}
         </div>
       </header>
       <main className="px-4 py-6 sm:px-8">{children}</main>

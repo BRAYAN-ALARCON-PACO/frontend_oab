@@ -1,5 +1,5 @@
-import { DashboardResumen } from "@/features/dashboard/dashboard-resumen";
+import { DocenteInicioPage } from "@/features/docente/components/docente-inicio-page";
 
 export default function DocenteDashboardPage() {
-  return <DashboardResumen titulo="Panel docente" />;
+  return <DocenteInicioPage />;
 }
