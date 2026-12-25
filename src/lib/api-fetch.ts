@@ -1,5 +1,5 @@
 /** Lecturas públicas en Server Components. Para rutas autenticadas en cliente use `src/services/api.ts`. */
-import { API_BASE_URL } from "@/constants/api";
+import { getApiBaseUrlServer } from "@/lib/api-url";
 
 type ApiGetOptions = {
   revalidate?: number | false;
@@ -12,7 +12,7 @@ export async function apiGet<T>(
   const { revalidate = 120 } = options;
 
   try {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
+    const res = await fetch(`${getApiBaseUrlServer()}${path}`, {
       method: "GET",
       headers: { Accept: "application/json" },
       ...(revalidate === false

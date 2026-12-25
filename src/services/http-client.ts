@@ -1,6 +1,7 @@
 import toast from "react-hot-toast";
 
-import { API_BASE_URL, API_ROUTES, BFF_AUTH_ROUTES } from "@/constants/api";
+import { BFF_AUTH_ROUTES } from "@/constants/api";
+import { getApiBaseUrlClient } from "@/lib/api-url";
 import { MENSAJE_CAMBIO_PASSWORD_OBLIGATORIO } from "@/constants/auth";
 import { RUTAS_AUTH } from "@/lib/auth-routing";
 import {
@@ -8,6 +9,7 @@ import {
   parsearCuerpoError,
   parsearCuerpoJson,
 } from "@/lib/api-error";
+import { authService } from "@/services/auth.service";
 import { useAuthStore } from "@/stores/auth.store";
 import type { AuthResponse } from "@/types";
 
@@ -23,16 +25,16 @@ type PeticionConfig = {
 
 let refreshEnCurso = false;
 let colaFallida: Array<{
-  resolve: (token: string) => void;
+  resolve: () => void;
   reject: (error: unknown) => void;
 }> = [];
 
-function procesarCola(error: unknown, token: string | null) {
+function procesarCola(error: unknown) {
   colaFallida.forEach((prom) => {
-    if (error || !token) {
+    if (error) {
       prom.reject(error);
     } else {
-      prom.resolve(token);
+      prom.resolve();
     }
   });
   colaFallida = [];
@@ -40,23 +42,21 @@ function procesarCola(error: unknown, token: string | null) {
 
 function esRutaSinRefresh(path: string) {
   return (
-    path.includes(API_ROUTES.auth.login) ||
-    path.includes(API_ROUTES.auth.refresh) ||
     path.includes(BFF_AUTH_ROUTES.login) ||
     path.includes(BFF_AUTH_ROUTES.refresh)
   );
 }
 
-function headersConAuth(json = true): HeadersInit {
+function headersJson(json = true): HeadersInit {
+  const token = useAuthStore.getState().accessToken;
   const headers: Record<string, string> = {
     Accept: "application/json",
   };
-  if (json) {
-    headers["Content-Type"] = "application/json";
-  }
-  const token = useAuthStore.getState().accessToken;
   if (token) {
     headers.Authorization = `Bearer ${token}`;
+  }
+  if (json) {
+    headers["Content-Type"] = "application/json";
   }
   return headers;
 }
@@ -64,10 +64,10 @@ function headersConAuth(json = true): HeadersInit {
 async function peticionSinInterceptores<T>(
   config: PeticionConfig,
 ): Promise<{ data: T }> {
-  const url = `${API_BASE_URL}${config.path}`;
+  const url = `${getApiBaseUrlClient()}${config.path}`;
   const response = await fetch(url, {
     method: config.method,
-    headers: headersConAuth(!config.formData),
+    headers: headersJson(!config.formData),
     credentials: "include",
     body:
       config.formData ??
@@ -157,24 +157,12 @@ async function reintentarTrasRefresh<T>(
 
   refreshEnCurso = true;
   try {
-    const response = await fetch(BFF_AUTH_ROUTES.refresh, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      credentials: "include",
-      body: "{}",
-    });
-    if (!response.ok) {
-      throw new ApiClientError(response.status, await parsearCuerpoError(response));
-    }
-    const data = (await parsearCuerpoJson<AuthResponse>(response)) as AuthResponse;
-    setSession(data);
-    procesarCola(null, data.accessToken);
+    const data = await authService.refresh();
+    setSession(data as AuthResponse);
+    procesarCola(null);
     return peticion<T>({ ...config, _retry: true });
   } catch (refreshError) {
-    procesarCola(refreshError, null);
+    procesarCola(refreshError);
     cerrarSesion();
     throw refreshError;
   } finally {

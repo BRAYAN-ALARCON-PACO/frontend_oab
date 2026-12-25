@@ -32,11 +32,17 @@ export function OrientacionHubPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [estadoFinalizado, setEstadoFinalizado] = useState(false);
+
   const cargar = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await orientacionEstudianteService.resultados();
+      const [data, estado] = await Promise.all([
+        orientacionEstudianteService.resultados(),
+        orientacionEstudianteService.estado(),
+      ]);
+      setEstadoFinalizado(estado.finalizado);
       setResultados(data);
     } catch (err) {
       setError(mensajeDesdeApi(err));
@@ -74,6 +80,12 @@ export function OrientacionHubPanel() {
 
   return (
     <div className="space-y-8">
+      {estadoFinalizado ? (
+        <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          Test finalizado: tu informe vocacional está en revisión del psicólogo.
+          Puedes consultar resultados en modo de solo lectura.
+        </p>
+      ) : null}
       <section className="glass-card rounded-2xl p-5">
         <p className="text-sm font-medium text-muted-foreground">
           Progreso global del cuestionario
@@ -110,7 +122,11 @@ export function OrientacionHubPanel() {
         <TarjetaModulo
           href="/estudiante/orientacion/test"
           titulo="Responder tests"
-          descripcion="RIASEC y HEXACO por dimensión"
+          descripcion={
+            estadoFinalizado
+              ? "Test cerrado (solo lectura)"
+              : "RIASEC y HEXACO por dimensión"
+          }
           icon={ClipboardCheck}
         />
         <TarjetaModulo

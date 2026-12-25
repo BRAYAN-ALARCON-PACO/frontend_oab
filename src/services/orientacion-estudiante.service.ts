@@ -1,10 +1,12 @@
 import { API_ROUTES } from "@/constants/api";
 import {
   catalogoOrientacionSchema,
+  estadoOrientacionSchema,
   miInformeVocacionalSchema,
   misRespuestasOrientacionSchema,
   resultadosOrientacionSchema,
   type CatalogoOrientacion,
+  type EstadoOrientacion,
   type MiInformeVocacional,
   type MisRespuestasOrientacion,
   type ResultadosOrientacion,
@@ -24,6 +26,20 @@ export const orientacionEstudianteService = {
       API_ROUTES.estudiante.orientacion.misRespuestas,
     );
     return misRespuestasOrientacionSchema.parse(data);
+  },
+
+  async estado(): Promise<EstadoOrientacion> {
+    const { data } = await api.get<unknown>(
+      API_ROUTES.estudiante.orientacion.estado,
+    );
+    return estadoOrientacionSchema.parse(data);
+  },
+
+  async finalizar(): Promise<EstadoOrientacion> {
+    const { data } = await api.post<unknown>(
+      API_ROUTES.estudiante.orientacion.finalizar,
+    );
+    return estadoOrientacionSchema.parse(data);
   },
 
   async guardarRespuestas(

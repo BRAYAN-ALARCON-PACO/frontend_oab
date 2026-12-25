@@ -10,22 +10,22 @@ const ESTILOS: Record<
   PRESENTE: {
     label: "Presente",
     className:
-      "border-emerald-400/60 bg-emerald-500/15 text-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.35)]",
+      "border-emerald-500/50 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 shadow-sm dark:shadow-[0_0_12px_rgba(52,211,153,0.35)]",
   },
   FALTA: {
     label: "Falta",
     className:
-      "border-rose-400/60 bg-rose-500/15 text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.35)]",
+      "border-rose-500/50 bg-rose-500/10 text-rose-800 dark:text-rose-200 shadow-sm dark:shadow-[0_0_12px_rgba(244,63,94,0.35)]",
   },
   ATRASO: {
     label: "Atraso",
     className:
-      "border-amber-400/60 bg-amber-500/15 text-amber-100 shadow-[0_0_12px_rgba(251,191,36,0.35)]",
+      "border-amber-500/50 bg-amber-500/10 text-amber-900 dark:text-amber-100 shadow-sm dark:shadow-[0_0_12px_rgba(251,191,36,0.35)]",
   },
   PERMISO: {
     label: "Permiso",
     className:
-      "border-sky-400/60 bg-sky-500/15 text-sky-100 shadow-[0_0_12px_rgba(56,189,248,0.35)]",
+      "border-sky-500/50 bg-sky-500/10 text-sky-900 dark:text-sky-100 shadow-sm dark:shadow-[0_0_12px_rgba(56,189,248,0.35)]",
   },
 };
 

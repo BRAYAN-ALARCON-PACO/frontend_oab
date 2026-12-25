@@ -15,6 +15,7 @@ const DASHBOARD_POR_ROL: Record<NombreRol, string> = {
   [ROLES.DOCENTE]: "/docente/dashboard",
   [ROLES.ESTUDIANTE]: "/estudiante/dashboard",
   [ROLES.TUTOR]: "/tutor",
+  [ROLES.PSICOLOGO]: "/psicologo",
 };
 
 export function dashboardPathForRol(rol: NombreRol | string | null | undefined) {
@@ -37,5 +38,6 @@ export function perfilPathForUsuario(usuario: UsuarioPublico | null) {
   if (rol === ROLES.DOCENTE) return "/docente/perfil";
   if (rol === ROLES.ESTUDIANTE) return "/estudiante/perfil";
   if (rol === ROLES.TUTOR) return "/tutor/perfil";
+  if (rol === ROLES.PSICOLOGO) return "/psicologo/perfil";
   return RUTAS_AUTH.login;
 }

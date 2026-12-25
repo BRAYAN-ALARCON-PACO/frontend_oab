@@ -54,6 +54,7 @@ export async function fetchAsistenciaParaleloFecha(
   idParalelo: number,
   fecha: string,
   gestion?: number,
+  idMateria?: number,
 ) {
   const { data } = await api.get<unknown>(
     API_ROUTES.docente.asistenciaParaleloFecha(
@@ -61,6 +62,7 @@ export async function fetchAsistenciaParaleloFecha(
       idParalelo,
       fecha,
       gestion,
+      idMateria,
     ),
   );
   return docenteAsistenciaParaleloSchema.parse(data);

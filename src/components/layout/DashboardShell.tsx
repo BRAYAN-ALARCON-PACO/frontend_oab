@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { ROLES, type NombreRol } from "@/constants/roles";
 import { nombreCompleto } from "@/lib/usuario-display";
 import { cn } from "@/lib/utils";
+import { NotificacionesBell } from "@/features/notificacion/components/notificaciones-bell";
 import { DocenteContextoBar } from "@/features/docente/components/docente-contexto-bar";
 import { SECCIONES_DOCENTE } from "@/features/docente/lib/secciones";
 import { SelectorEstudiante } from "@/features/tutor/components/selector-estudiante";
@@ -60,14 +61,21 @@ const NAV_POR_ROL: Record<NombreRol, NavItem[]> = {
     { href: "/estudiante/comunicados", label: "Comunicados", icon: Megaphone },
     { href: "/estudiante/horario", label: "Horario", icon: CalendarDays },
     { href: "/estudiante/citaciones", label: "Citaciones", icon: Bell },
+    { href: "/estudiante/notificaciones", label: "Notificaciones", icon: Bell },
     { href: "/estudiante/orientacion", label: "Orientación", icon: Compass },
     { href: "/estudiante/perfil", label: "Mi perfil", icon: UserCircle },
   ],
   [ROLES.TUTOR]: [
     { href: "/tutor", label: "Inicio", icon: LayoutDashboard },
     { href: "/tutor/estudiantes", label: "Estudiantes a cargo", icon: GraduationCap },
-    { href: "/tutor/notificaciones", label: "Notificaciones", icon: BookOpen },
+    { href: "/tutor/notificaciones", label: "Notificaciones", icon: Bell },
     { href: "/tutor/perfil", label: "Mi perfil", icon: UserCircle },
+  ],
+  [ROLES.PSICOLOGO]: [
+    { href: "/psicologo/orientacion", label: "Orientación vocacional", icon: Compass },
+    { href: "/psicologo/citaciones", label: "Citaciones", icon: CalendarDays },
+    { href: "/psicologo/notificaciones", label: "Notificaciones", icon: Bell },
+    { href: "/psicologo/perfil", label: "Mi perfil", icon: UserCircle },
   ],
 };
 
@@ -169,8 +177,11 @@ function PanelMain({
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
             {titulo ?? "Panel"}
           </h1>
-          {rol === ROLES.TUTOR ? <SelectorEstudiante /> : null}
-          {rol === ROLES.DOCENTE ? <DocenteContextoBar /> : null}
+          <div className="flex items-center gap-4">
+            {rol === ROLES.TUTOR ? <SelectorEstudiante /> : null}
+            {rol === ROLES.DOCENTE ? <DocenteContextoBar /> : null}
+            <NotificacionesBell />
+          </div>
         </div>
       </header>
       <main className="px-4 py-6 sm:px-8">{children}</main>

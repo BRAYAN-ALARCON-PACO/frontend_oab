@@ -23,7 +23,6 @@ import {
   type ComunicadosTutor,
 } from "@/schemas/tutor-comunicados.schema";
 import {
-  listaNotificacionesMiasSchema,
   type NotificacionMia,
   type TipoNotificacionTutor,
 } from "@/schemas/tutor-notificaciones.schema";
@@ -161,7 +160,7 @@ export const tutorService = {
   },
 
   async misNotificaciones(tipo?: TipoNotificacionTutor): Promise<NotificacionMia[]> {
-    const { data } = await api.get<unknown>(API_ROUTES.notificacion.mias(tipo));
-    return listaNotificacionesMiasSchema.parse(data);
+    const { notificacionService } = await import("@/services/notificacion.service");
+    return notificacionService.listarMias({ limit: 50, tipo });
   },
 };

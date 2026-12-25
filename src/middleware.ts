@@ -11,6 +11,7 @@ const RUTAS_PRIVADAS = [
   "/docente",
   "/estudiante",
   "/tutor",
+  "/psicologo",
   "/cambiar-password",
 ] as const;
 
@@ -56,6 +57,7 @@ export const config = {
     "/docente/:path*",
     "/estudiante/:path*",
     "/tutor/:path*",
+    "/psicologo/:path*",
     "/cambiar-password",
   ],
 };

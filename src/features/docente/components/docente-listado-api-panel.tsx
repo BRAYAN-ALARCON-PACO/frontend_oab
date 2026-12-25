@@ -35,11 +35,20 @@ export function DocenteListadoApiPanel({
             url = "/alerta";
             break;
           case "notificaciones":
-            url = API_ROUTES.notificacion.mias();
+            url = API_ROUTES.notificacion.list({ limit: 50 });
             break;
         }
         const { data } = await api.get<unknown>(url);
-        setItems(Array.isArray(data) ? data : []);
+        const listado =
+          data &&
+          typeof data === "object" &&
+          "items" in data &&
+          Array.isArray((data as { items: unknown }).items)
+            ? (data as { items: Record<string, unknown>[] }).items
+            : Array.isArray(data)
+              ? data
+              : [];
+        setItems(listado);
       } catch (e) {
         toast.error(mensajeDesdeApi(e));
       }

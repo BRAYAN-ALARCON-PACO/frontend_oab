@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RUTAS_AUTH } from "@/lib/auth-routing";
 import { nombreCompleto } from "@/lib/usuario-display";
+import { ROLES } from "@/constants/roles";
+import { TutorContactoForm } from "@/features/tutor/components/tutor-contacto-form";
 import { useAuthStore } from "@/stores/auth.store";
 
 export function PerfilPanel() {
@@ -95,6 +97,7 @@ function SubtipoFields({ usuario }: { usuario: NonNullable<ReturnType<typeof use
     );
   }
   if (usuario.tutor) {
+    const soloLectura = usuario.rol?.nombre !== ROLES.TUTOR;
     return (
       <>
         <Row label="Teléfono" value={usuario.tutor.telefono} />
@@ -103,6 +106,7 @@ function SubtipoFields({ usuario }: { usuario: NonNullable<ReturnType<typeof use
           label="Contacto adicional"
           value={usuario.tutor.contactoAdicional ?? "—"}
         />
+        {soloLectura ? null : <TutorContactoForm />}
       </>
     );
   }

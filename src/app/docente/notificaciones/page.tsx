@@ -1,5 +1,7 @@
-import { DocenteListadoApiPanel } from "@/features/docente/components/docente-listado-api-panel";
+import { NotificacionesPanel } from "@/features/notificacion/components/notificaciones-panel";
+
+export const instant = false;
 
 export default function DocenteNotificacionesPage() {
-  return <DocenteListadoApiPanel tipo="notificaciones" />;
+  return <NotificacionesPanel />;
 }

@@ -10,6 +10,13 @@ const respuestaEvidenciaSchema = z.object({
   tamanoBytes: z.number(),
 });
 
+const respuestaAnuncioSchema = z.object({
+  urlImagen: z.string(),
+  nombreArchivo: z.string(),
+  mimeType: z.string(),
+  tamanoBytes: z.number(),
+});
+
 export const IMAGEN_EVIDENCIA_MIME = [
   "image/jpeg",
   "image/png",
@@ -38,5 +45,15 @@ export const imagenService = {
       formData,
     );
     return respuestaEvidenciaSchema.parse(data);
+  },
+
+  async subirAnuncio(archivo: File) {
+    const formData = new FormData();
+    formData.append("archivo", archivo);
+    const { data } = await api.postFormData<unknown>(
+      API_ROUTES.imagen.anuncio,
+      formData,
+    );
+    return respuestaAnuncioSchema.parse(data);
   },
 };

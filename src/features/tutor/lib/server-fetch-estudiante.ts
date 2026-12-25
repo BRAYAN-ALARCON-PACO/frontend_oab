@@ -1,4 +1,5 @@
-import { API_BASE_URL, API_ROUTES } from "@/constants/api";
+import { API_ROUTES } from "@/constants/api";
+import { getApiBaseUrlServer } from "@/lib/api-url";
 import { tokenAccesoDesdeCookies } from "@/lib/auth-server";
 import {
   estudianteSupervisadoSchema,
@@ -21,7 +22,7 @@ export async function fetchEstudianteSupervisadoServidor(
   }
 
   const response = await fetch(
-    `${API_BASE_URL}${API_ROUTES.supervisa.estudianteSupervisado(idEstudiante)}`,
+    `${getApiBaseUrlServer()}${API_ROUTES.supervisa.estudianteSupervisado(idEstudiante)}`,
     {
       method: "GET",
       headers,

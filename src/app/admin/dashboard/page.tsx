@@ -1,5 +1,5 @@
-import { DashboardResumen } from "@/features/dashboard/dashboard-resumen";
+import { AdminInicioPage } from "@/features/admin/components/admin-inicio-page";
 
 export default function AdminDashboardPage() {
-  return <DashboardResumen titulo="Panel de administración" />;
+  return <AdminInicioPage />;
 }

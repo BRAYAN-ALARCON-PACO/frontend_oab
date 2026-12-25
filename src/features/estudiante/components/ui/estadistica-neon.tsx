@@ -24,7 +24,7 @@ export function EstadisticaNeon({
       <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
         {etiqueta}
       </p>
-      <p className="mt-1 font-display text-2xl font-bold tabular-nums tracking-tight sm:text-3xl">
+      <p className="mt-1 font-display text-xl font-bold tabular-nums tracking-tight sm:text-2xl lg:text-3xl">
         {valor}
       </p>
       {detalle ? (

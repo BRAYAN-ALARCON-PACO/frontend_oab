@@ -3,12 +3,14 @@ import { BACKEND_DEV_API_URL } from "@/constants/ports";
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? BACKEND_DEV_API_URL;
 
-/** Rutas BFF en el dominio de la app (cookies httpOnly). */
+/** Rutas del BFF de sesión (mismo origen Next, sin prefijo v1). */
 export const BFF_AUTH_ROUTES = {
   login: "/api/auth/login",
   refresh: "/api/auth/refresh",
   logout: "/api/auth/logout",
   me: "/api/auth/me",
+  changePassword: "/api/auth/change-password",
+  actualizarContacto: "/api/auth/me/contacto",
 } as const;
 
 export const API_ROUTES = {
@@ -17,6 +19,15 @@ export const API_ROUTES = {
   },
   anuncio: {
     list: "/anuncio",
+    byId: (id: number) => `/anuncio/${id}`,
+  },
+  permiso: {
+    list: "/permiso",
+    byId: (id: number) => `/permiso/${id}`,
+    tutorEstudiante: (idEstudiante: number) =>
+      `/permiso/tutor/estudiantes/${idEstudiante}`,
+    crear: "/permiso",
+    eliminar: (id: number) => `/permiso/${id}`,
   },
   comunicado: {
     list: "/comunicado",
@@ -36,7 +47,6 @@ export const API_ROUTES = {
     logout: "/auth/logout",
     me: "/auth/me",
     changePassword: "/auth/change-password",
-    register: "/auth/register",
   },
   rol: {
     list: "/rol",
@@ -45,7 +55,12 @@ export const API_ROUTES = {
   usuario: {
     list: "/usuario",
     byId: (id: number) => `/usuario/${id}`,
+    estado: (id: number) => `/usuario/${id}/estado`,
     resetPassword: (id: number) => `/usuario/${id}/reset-password`,
+  },
+  psicologo: {
+    list: "/psicologo",
+    byId: (id: number) => `/psicologo/${id}`,
   },
   administrador: {
     list: "/administrador",
@@ -118,9 +133,11 @@ export const API_ROUTES = {
       idParalelo: number,
       fecha: string,
       gestion?: number,
+      idMateria?: number,
     ) => {
       const query = new URLSearchParams({ fecha });
       if (gestion != null) query.set("gestion", String(gestion));
+      if (idMateria != null) query.set("idMateria", String(idMateria));
       return `/docente/cursos/${idGrado}/${idParalelo}/asistencia?${query.toString()}`;
     },
     libretaTrimestre: (
@@ -323,6 +340,8 @@ export const API_ROUTES = {
       catalogo: "/estudiante/orientacion/catalogo",
       misRespuestas: "/estudiante/orientacion/mis-respuestas",
       respuestas: "/estudiante/orientacion/respuestas",
+      estado: "/estudiante/orientacion/estado",
+      finalizar: "/estudiante/orientacion/finalizar",
       resultados: "/estudiante/orientacion/resultados",
     },
     miInformeVocacional: "/estudiante/mi-informe-vocacional",
@@ -355,14 +374,9 @@ export const API_ROUTES = {
       return qs ? `${base}?${qs}` : base;
     },
   },
-  permiso: {
-    tutorEstudiante: (idEstudiante: number) =>
-      `/permiso/tutor/estudiantes/${idEstudiante}`,
-    crear: "/permiso",
-    eliminar: (id: number) => `/permiso/${id}`,
-  },
   imagen: {
     evidencia: "/imagen/evidencia",
+    anuncio: "/imagen/anuncio",
   },
   observacion: {
     tutorEstudiante: (
@@ -387,10 +401,114 @@ export const API_ROUTES = {
     },
   },
   notificacion: {
-    mias: (tipo?: string) => {
-      const base = "/notificacion/mias";
-      if (!tipo) return base;
-      return `${base}?tipo=${tipo}`;
+    list: (params?: {
+      limit?: number;
+      soloNoLeidas?: boolean;
+      tipo?: string;
+    }) => {
+      const q = new URLSearchParams();
+      if (params?.limit != null) q.set("limit", String(params.limit));
+      if (params?.soloNoLeidas) q.set("soloNoLeidas", "true");
+      if (params?.tipo) q.set("tipo", params.tipo);
+      const qs = q.toString();
+      return qs ? `/notificacion/mias?${qs}` : "/notificacion/mias";
+    },
+    contador: "/notificacion/mias/contador",
+    leerTodas: "/notificacion/mias/leer-todas",
+    marcarLeida: (id: number) => `/notificacion/${id}/leida`,
+  },
+  admin: {
+    miContexto: (gestion?: number) => {
+      const base = "/admin/mi-contexto";
+      if (gestion == null) return base;
+      return `${base}?gestion=${gestion}`;
+    },
+    miInicio: "/admin/mi-inicio",
+    logActividad: (params?: {
+      limit?: number;
+      offset?: number;
+      accion?: string;
+    }) => {
+      const q = new URLSearchParams();
+      if (params?.limit != null) q.set("limit", String(params.limit));
+      if (params?.offset != null) q.set("offset", String(params.offset));
+      if (params?.accion) q.set("accion", params.accion);
+      const qs = q.toString();
+      return qs ? `/log-actividad?${qs}` : "/log-actividad";
+    },
+    importacion: (tipo: string, dryRun = true) =>
+      `/admin/importacion/${tipo}?dryRun=${dryRun ? "true" : "false"}`,
+    importacionConfirmar: (id: string) => `/admin/importacion/confirmar/${id}`,
+    cerrarTrimestre: (idTrimestre: number) =>
+      `/gestion-escolar/trimestre/${idTrimestre}/cerrar`,
+    reabrirTrimestre: (idTrimestre: number) =>
+      `/gestion-escolar/trimestre/${idTrimestre}/reabrir`,
+    cerrarAnual: (dryRun = true) =>
+      `/gestion-escolar/cerrar-anual?dryRun=${dryRun ? "true" : "false"}`,
+    asistenciaParalelo: (
+      idGrado: number,
+      idParalelo: number,
+      fecha: string,
+      gestion?: number,
+    ) => {
+      const q = new URLSearchParams({ fecha });
+      if (gestion != null) q.set("gestion", String(gestion));
+      return `/admin/asistencia/paralelo/${idGrado}/${idParalelo}?${q.toString()}`;
+    },
+    asistenciaCrear: "/admin/asistencia",
+    asistenciaActualizar: (id: number) => `/admin/asistencia/${id}`,
+    permisos: (params?: {
+      idGrado?: number;
+      idParalelo?: number;
+      gestion?: number;
+      alcance?: string;
+    }) => {
+      const q = new URLSearchParams();
+      if (params?.idGrado != null) q.set("idGrado", String(params.idGrado));
+      if (params?.idParalelo != null)
+        q.set("idParalelo", String(params.idParalelo));
+      if (params?.gestion != null) q.set("gestion", String(params.gestion));
+      if (params?.alcance) q.set("alcance", params.alcance);
+      const qs = q.toString();
+      return qs ? `/admin/permisos?${qs}` : "/admin/permisos";
+    },
+    permisoCrear: "/admin/permisos",
+    orientacion: {
+      panelSexto: (gestion?: number) => {
+        const base = "/psicologo/orientacion/panel-sexto";
+        return gestion != null ? `${base}?gestion=${gestion}` : base;
+      },
+      citaciones: (gestion?: number) => {
+        const base = "/psicologo/orientacion/citaciones";
+        return gestion != null ? `${base}?gestion=${gestion}` : base;
+      },
+      crearCitacion: "/psicologo/orientacion/citaciones",
+    },
+    reportes: {
+      riesgo: (gestion?: number) => {
+        const base = "/admin/reportes/riesgo";
+        return gestion != null ? `${base}?gestion=${gestion}` : base;
+      },
+      asistencia: (gestion?: number) => {
+        const base = "/admin/reportes/asistencia";
+        return gestion != null ? `${base}?gestion=${gestion}` : base;
+      },
+      indicadores: (gestion?: number) => {
+        const base = "/admin/reportes/indicadores";
+        return gestion != null ? `${base}?gestion=${gestion}` : base;
+      },
+      rendimientoSerie: (params: {
+        idGrado: number;
+        idParalelo: number;
+        gestion?: number;
+      }) => {
+        const q = new URLSearchParams({
+          idGrado: String(params.idGrado),
+          idParalelo: String(params.idParalelo),
+        });
+        if (params.gestion != null) q.set("gestion", String(params.gestion));
+        return `/admin/reportes/rendimiento-serie?${q.toString()}`;
+      },
     },
   },
   supervisa: {

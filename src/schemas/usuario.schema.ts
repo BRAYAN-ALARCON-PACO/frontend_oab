@@ -7,7 +7,12 @@ import {
   TELEFONO_VALIDO,
   USERNAME_VALIDO,
 } from "@/constants/auth";
+import { CARGOS } from "@/features/admin/lib/cargos";
 import { ROLES } from "@/constants/roles";
+
+const cargoEnum = z.enum([CARGOS.DIRECCION, CARGOS.SECRETARIA], {
+  message: "Seleccione un cargo válido",
+});
 
 const trimString = (msg: string) =>
   z.string().trim().min(1, msg).max(100, "Máximo 100 caracteres");
@@ -36,20 +41,9 @@ const baseUsuarioCampos = {
     .regex(CI_VALIDO, "El CI no tiene un formato válido"),
 };
 
-const passwordNueva = z
-  .string()
-  .min(8, "La contraseña debe tener al menos 8 caracteres")
-  .max(72, "La contraseña no puede superar 72 caracteres")
-  .regex(
-    PASSWORD_FUERTE,
-    "Debe contener mayúscula, minúscula, número y símbolo (@$!%*?&)",
-  );
-
 export const registroAdministradorSchema = z.object({
   ...baseUsuarioCampos,
-  password: passwordNueva,
-  confirmPassword: z.string(),
-  cargo: z.string().trim().min(1, "El cargo es obligatorio").max(150),
+  cargo: cargoEnum,
   descripcion: z
     .string()
     .trim()
@@ -60,8 +54,6 @@ export const registroAdministradorSchema = z.object({
 
 export const registroDocenteSchema = z.object({
   ...baseUsuarioCampos,
-  password: passwordNueva,
-  confirmPassword: z.string(),
   titulo: z.string().trim().min(1, "El título es obligatorio").max(150),
   especialidad: z
     .string()
@@ -72,8 +64,6 @@ export const registroDocenteSchema = z.object({
 
 export const registroEstudianteSchema = z.object({
   ...baseUsuarioCampos,
-  password: passwordNueva,
-  confirmPassword: z.string(),
   fecNaci: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Formato YYYY-MM-DD"),
@@ -81,10 +71,17 @@ export const registroEstudianteSchema = z.object({
   rude: z.string().trim().regex(RUDE_VALIDO, "Entre 6 y 20 dígitos"),
 });
 
+export const registroPsicologoSchema = z.object({
+  ...baseUsuarioCampos,
+  especialidad: z
+    .string()
+    .trim()
+    .min(1, "La especialidad es obligatoria")
+    .max(150),
+});
+
 export const registroTutorSchema = z.object({
   ...baseUsuarioCampos,
-  password: passwordNueva,
-  confirmPassword: z.string(),
   telefono: z
     .string()
     .trim()
@@ -98,28 +95,17 @@ export const registroTutorSchema = z.object({
     .or(z.literal("")),
 });
 
-function conConfirmacion<T extends z.ZodObject<z.ZodRawShape>>(schema: T) {
-  return schema.refine(
-    (data) =>
-      (data as { password?: string; confirmPassword?: string }).password ===
-      (data as { password?: string; confirmPassword?: string }).confirmPassword,
-    {
-      message: "Las contraseñas no coinciden",
-      path: ["confirmPassword"],
-    },
-  );
-}
-
 export const registroSchemas = {
-  [ROLES.ADMINISTRADOR]: conConfirmacion(registroAdministradorSchema),
-  [ROLES.DOCENTE]: conConfirmacion(registroDocenteSchema),
-  [ROLES.ESTUDIANTE]: conConfirmacion(registroEstudianteSchema),
-  [ROLES.TUTOR]: conConfirmacion(registroTutorSchema),
+  [ROLES.ADMINISTRADOR]: registroAdministradorSchema,
+  [ROLES.DOCENTE]: registroDocenteSchema,
+  [ROLES.ESTUDIANTE]: registroEstudianteSchema,
+  [ROLES.TUTOR]: registroTutorSchema,
+  [ROLES.PSICOLOGO]: registroPsicologoSchema,
 };
 
 export const edicionAdministradorSchema = z.object({
   ...baseUsuarioCampos,
-  cargo: z.string().trim().min(1, "El cargo es obligatorio").max(150),
+  cargo: cargoEnum,
   descripcion: z
     .string()
     .trim()
@@ -157,21 +143,33 @@ export const edicionTutorSchema = z.object({
     .or(z.literal("")),
 });
 
+export const edicionPsicologoSchema = z.object({
+  ...baseUsuarioCampos,
+  especialidad: z
+    .string()
+    .trim()
+    .min(1, "La especialidad es obligatoria")
+    .max(150),
+});
+
 export const edicionSchemas = {
   [ROLES.ADMINISTRADOR]: edicionAdministradorSchema,
   [ROLES.DOCENTE]: edicionDocenteSchema,
   [ROLES.ESTUDIANTE]: edicionEstudianteSchema,
   [ROLES.TUTOR]: edicionTutorSchema,
+  [ROLES.PSICOLOGO]: edicionPsicologoSchema,
 };
 
 export type RegistroFormValues =
   | z.infer<typeof registroAdministradorSchema>
   | z.infer<typeof registroDocenteSchema>
   | z.infer<typeof registroEstudianteSchema>
-  | z.infer<typeof registroTutorSchema>;
+  | z.infer<typeof registroTutorSchema>
+  | z.infer<typeof registroPsicologoSchema>;
 
 export type EdicionFormValues =
   | z.infer<typeof edicionAdministradorSchema>
   | z.infer<typeof edicionDocenteSchema>
   | z.infer<typeof edicionEstudianteSchema>
-  | z.infer<typeof edicionTutorSchema>;
+  | z.infer<typeof edicionTutorSchema>
+  | z.infer<typeof edicionPsicologoSchema>;

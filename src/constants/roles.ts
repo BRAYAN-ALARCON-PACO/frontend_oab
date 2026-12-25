@@ -3,6 +3,7 @@ export const ROLES = {
   DOCENTE: "docente",
   ESTUDIANTE: "estudiante",
   TUTOR: "tutor",
+  PSICOLOGO: "psicologo",
 } as const;
 
 export type NombreRol = (typeof ROLES)[keyof typeof ROLES];
@@ -12,6 +13,7 @@ export const ROLES_OPCIONES = [
   { value: ROLES.DOCENTE, label: "Docente" },
   { value: ROLES.ESTUDIANTE, label: "Estudiante" },
   { value: ROLES.TUTOR, label: "Tutor" },
+  { value: ROLES.PSICOLOGO, label: "Psicólogo" },
 ] as const;
 
 export const ROLES_SISTEMA: readonly NombreRol[] = [
@@ -19,6 +21,7 @@ export const ROLES_SISTEMA: readonly NombreRol[] = [
   ROLES.DOCENTE,
   ROLES.ESTUDIANTE,
   ROLES.TUTOR,
+  ROLES.PSICOLOGO,
 ];
 
 export function normalizarNombreRol(

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { RoleGuard } from "@/components/RoleGuard";
-import { DashboardShell } from "@/components/layout/DashboardShell";
+import { AdminShell } from "@/components/layout/AdminShell";
 import { ROLES } from "@/constants/roles";
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ export default function AdminLayout({
 }) {
   return (
     <RoleGuard allowedRoles={[ROLES.ADMINISTRADOR]}>
-      <DashboardShell rol={ROLES.ADMINISTRADOR}>{children}</DashboardShell>
+      <AdminShell>{children}</AdminShell>
     </RoleGuard>
   );
 }

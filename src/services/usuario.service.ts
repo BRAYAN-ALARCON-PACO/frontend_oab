@@ -29,6 +29,35 @@ export const usuarioService = {
       .post<ResetPasswordResponse>(API_ROUTES.usuario.resetPassword(id))
       .then((r) => r.data);
   },
+
+  actualizarEstado(id: number, estado: boolean) {
+    return api
+      .patch<UsuarioPublico>(API_ROUTES.usuario.estado(id), { estado })
+      .then((r) => r.data);
+  },
+};
+
+export type CrearUsuarioConPassword = { passwordTemporal?: string };
+
+export const psicologoService = {
+  crear(body: Record<string, unknown>) {
+    return api
+      .post<CrearUsuarioConPassword>(API_ROUTES.psicologo.list, body)
+      .then((r) => r.data);
+  },
+};
+
+export const rolCreateService = {
+  administrador: (body: Record<string, unknown>) =>
+    api.post(API_ROUTES.administrador.list, body).then((r) => r.data),
+  docente: (body: Record<string, unknown>) =>
+    api.post(API_ROUTES.docente.list, body).then((r) => r.data),
+  estudiante: (body: Record<string, unknown>) =>
+    api.post(API_ROUTES.estudiante.list, body).then((r) => r.data),
+  tutor: (body: Record<string, unknown>) =>
+    api.post(API_ROUTES.tutor.list, body).then((r) => r.data),
+  psicologo: (body: Record<string, unknown>) =>
+    psicologoService.crear(body),
 };
 
 const patchPorRol = {
@@ -48,6 +77,10 @@ const patchPorRol = {
     api
       .patch<PerfilTutor>(API_ROUTES.tutor.byId(id), body)
       .then((r) => r.data),
+  psicologo: (id: number, body: Record<string, unknown>) =>
+    api
+      .patch(API_ROUTES.psicologo.byId(id), body)
+      .then((r) => r.data),
 } as const;
 
 export function idSubtipoParaPatch(
@@ -63,6 +96,8 @@ export function idSubtipoParaPatch(
       return usuario.estudiante?.idUsuarioEstudiante ?? usuario.idUsuario;
     case "tutor":
       return usuario.tutor?.idUsuarioTutor ?? usuario.idUsuario;
+    case "psicologo":
+      return usuario.psicologo?.idUsuarioPsicologo ?? usuario.idUsuario;
     default:
       return usuario.idUsuario;
   }

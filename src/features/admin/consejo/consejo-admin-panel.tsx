@@ -2,13 +2,16 @@
 
 export const instant = false;
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
+import { SectionHeader } from "@/components/shared/SectionHeader";
 import { API_ROUTES } from "@/constants/api";
 import { mensajeDesdeApi } from "@/lib/api-error";
+import { fetchAdminContexto } from "@/services/admin.service";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
+import { useAdminStore } from "@/stores/admin.store";
 
 type Reporte = {
   idConsejoReporte: number;
@@ -19,10 +22,14 @@ type Reporte = {
 };
 
 export function ConsejoAdminPanel() {
+  const gestionStore = useAdminStore((s) => s.gestion);
   const [reportes, setReportes] = useState<Reporte[]>([]);
-  const [idTrimestre, setIdTrimestre] = useState("");
+  const [idTrimestre, setIdTrimestre] = useState<number | "">("");
+  const [trimestres, setTrimestres] = useState<
+    { idTrimestre: number; numero: number }[]
+  >([]);
   const [gestion, setGestion] = useState(
-    String(new Date().getFullYear()),
+    gestionStore ?? new Date().getFullYear(),
   );
 
   const cargar = async () => {
@@ -30,11 +37,39 @@ export function ConsejoAdminPanel() {
     setReportes(data);
   };
 
+  const cargarTrimestres = useCallback(async () => {
+    try {
+      const ctx = await fetchAdminContexto(gestion);
+      setTrimestres(
+        ctx.trimestresGestion.map((t) => ({
+          idTrimestre: t.idTrimestre,
+          numero: t.numero,
+        })),
+      );
+      if (ctx.trimestresGestion[0]) {
+        setIdTrimestre((prev) =>
+          prev === "" ? ctx.trimestresGestion[0]!.idTrimestre : prev,
+        );
+      }
+    } catch (e) {
+      toast.error(mensajeDesdeApi(e));
+    }
+  }, [gestion]);
+
   useEffect(() => {
     void cargar().catch((e) => toast.error(mensajeDesdeApi(e)));
   }, []);
 
+  useEffect(() => {
+    void cargarTrimestres();
+  }, [cargarTrimestres]);
+
+  const mapaTrimestre = new Map(
+    trimestres.map((t) => [t.idTrimestre, t.numero]),
+  );
+
   const generar = async () => {
+    if (idTrimestre === "") return;
     try {
       await api.post(API_ROUTES.consejo.generar, {
         idTrimestre: Number(idTrimestre),
@@ -60,23 +95,32 @@ export function ConsejoAdminPanel() {
 
   return (
     <div className="space-y-6">
-      <ConsejoIntro />
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border p-4">
+      <SectionHeader
+        title="Consejo de profesores"
+        subtitle="Genera el reporte con estudiantes bajo 45 puntos por materia"
+      />
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
         <label className="text-sm">
           Gestión
           <input
-            className="mt-1 block rounded-lg border border-border px-2 py-1"
+            className="mt-1 block rounded-lg border border-border bg-background px-2 py-1"
             value={gestion}
-            onChange={(e) => setGestion(e.target.value)}
+            onChange={(e) => setGestion(Number(e.target.value))}
           />
         </label>
         <label className="text-sm">
-          ID trimestre
-          <input
-            className="mt-1 block rounded-lg border border-border px-2 py-1"
+          Trimestre
+          <select
+            className="mt-1 block rounded-lg border border-border bg-background px-2 py-1"
             value={idTrimestre}
-            onChange={(e) => setIdTrimestre(e.target.value)}
-          />
+            onChange={(e) => setIdTrimestre(Number(e.target.value))}
+          >
+            {trimestres.map((t) => (
+              <option key={t.idTrimestre} value={t.idTrimestre}>
+                Trimestre {t.numero}
+              </option>
+            ))}
+          </select>
         </label>
         <Button type="button" onClick={() => void generar()}>
           Generar consejo
@@ -86,11 +130,11 @@ export function ConsejoAdminPanel() {
         {reportes.map((r) => (
           <li
             key={r.idConsejoReporte}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-4 py-3"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3"
           >
             <span>
-              #{r.idConsejoReporte} · {r.fechaGeneracion} · G{r.gestion} · T
-              {r.idTrimestre}
+              {r.fechaGeneracion} · Gestión {r.gestion} · Trimestre{" "}
+              {mapaTrimestre.get(r.idTrimestre) ?? r.idTrimestre}
             </span>
             <Button
               type="button"
@@ -104,14 +148,5 @@ export function ConsejoAdminPanel() {
         ))}
       </ul>
     </div>
-  );
-}
-
-function ConsejoIntro() {
-  return (
-    <p className="text-sm text-muted-foreground">
-      Genera el reporte de consejo con estudiantes bajo 45 puntos por materia.
-      Los docentes solo ven reportes visibles.
-    </p>
   );
 }

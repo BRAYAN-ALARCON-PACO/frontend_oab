@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LikertCaritas } from "@/features/estudiante/components/orientacion/likert-caritas";
-import { mensajeDesdeApi } from "@/lib/api-error";
+import { codigoHttp, mensajeDesdeApi } from "@/lib/api-error";
 import type { CatalogoOrientacion } from "@/schemas/orientacion-estudiante.schema";
 import { orientacionEstudianteService } from "@/services/orientacion-estudiante.service";
 
@@ -22,6 +22,20 @@ function BarraProgreso({ porcentaje }: { porcentaje: number }) {
       />
     </div>
   );
+}
+
+function todasPreguntasCatalogoRespondidas(
+  catalogo: CatalogoOrientacion,
+  respuestas: Map<number, number>,
+): boolean {
+  for (const test of catalogo.tests) {
+    for (const dim of test.dimensiones) {
+      for (const p of dim.preguntas) {
+        if (!respuestas.has(p.idPregunta)) return false;
+      }
+    }
+  }
+  return catalogo.tests.length > 0;
 }
 
 function dimensionCompleta(
@@ -45,17 +59,23 @@ export function OrientacionTestPanel() {
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [bateriaCompletada, setBateriaCompletada] = useState(false);
+  const [finalizado, setFinalizado] = useState(false);
   const [confirmFinalizarOpen, setConfirmFinalizarOpen] = useState(false);
 
   const cargar = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [cat, mis] = await Promise.all([
+      const [cat, mis, estado] = await Promise.all([
         orientacionEstudianteService.catalogo(),
         orientacionEstudianteService.misRespuestas(),
+        orientacionEstudianteService.estado(),
       ]);
       setCatalogo(cat);
+      if (estado.finalizado) {
+        setFinalizado(true);
+        setBateriaCompletada(true);
+      }
       const mapa = new Map<number, number>();
       for (const item of mis.items) {
         mapa.set(item.idPregunta, item.valor);
@@ -205,7 +225,53 @@ export function OrientacionTestPanel() {
     );
   }
 
-  if (bateriaCompletada) {
+  const catalogoCompleto =
+    catalogo != null &&
+    todasPreguntasCatalogoRespondidas(catalogo, respuestas);
+
+  const finalizarTest = async () => {
+    if (!catalogo || !dimensionActual || !todasRespondidas) return;
+    setGuardando(true);
+    setError(null);
+    setMensaje(null);
+    try {
+      const items = preguntasDimension.map((p) => ({
+        idPregunta: p.idPregunta,
+        valor: respuestas.get(p.idPregunta)!,
+      }));
+      const actualizado = await orientacionEstudianteService.guardarRespuestas(
+        items,
+      );
+      const mapa = new Map<number, number>();
+      for (const item of actualizado.items) {
+        mapa.set(item.idPregunta, item.valor);
+      }
+      setRespuestas(mapa);
+      if (!todasPreguntasCatalogoRespondidas(catalogo, mapa)) {
+        setError(
+          "Aún faltan preguntas por responder antes de finalizar el test.",
+        );
+        return;
+      }
+      await orientacionEstudianteService.finalizar();
+      setFinalizado(true);
+      setBateriaCompletada(true);
+      setConfirmFinalizarOpen(false);
+    } catch (err) {
+      const code = codigoHttp(err);
+      if (code === 409) {
+        setFinalizado(true);
+        setBateriaCompletada(true);
+        setError(mensajeDesdeApi(err));
+      } else {
+        setError(mensajeDesdeApi(err));
+      }
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  if (bateriaCompletada || finalizado) {
     return (
       <div className="glass-card space-y-5 rounded-2xl p-6 text-center sm:p-8">
         <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-celeste-400/15 text-celeste-500">
@@ -213,13 +279,19 @@ export function OrientacionTestPanel() {
         </div>
         <div>
           <h2 className="font-display text-xl font-semibold">
-            ¡Cuestionario completado!
+            {finalizado
+              ? "Test finalizado"
+              : "¡Cuestionario completado!"}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Guardaste todas las secciones. Ya puedes revisar tus resultados y
-            carreras sugeridas.
+            {finalizado
+              ? "Tu informe está en revisión del psicólogo. Las respuestas ya no se pueden editar."
+              : "Guardaste todas las secciones. Finaliza el test para enviar tu informe a revisión."}
           </p>
         </div>
+        {error ? (
+          <p className="text-sm text-muted-foreground">{error}</p>
+        ) : null}
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Button asChild>
             <Link href="/estudiante/orientacion/resultados">Ver resultados</Link>
@@ -307,13 +379,21 @@ export function OrientacionTestPanel() {
       ) : null}
 
       <div className="flex justify-end">
-        {esUltimaDimensionDelTest ? (
+        {esUltimaDimensionDelTest && catalogoCompleto ? (
           <Button
             type="button"
             disabled={!todasRespondidas || guardando}
             onClick={() => setConfirmFinalizarOpen(true)}
           >
             Finalizar test
+          </Button>
+        ) : esUltimaDimensionDelTest && !catalogoCompleto ? (
+          <Button
+            type="button"
+            disabled={!todasRespondidas || guardando}
+            onClick={() => void guardarDimensionActual()}
+          >
+            {guardando ? "Guardando…" : "Guardar y continuar"}
           </Button>
         ) : (
           <Button
@@ -329,10 +409,10 @@ export function OrientacionTestPanel() {
       <ConfirmDialog
         open={confirmFinalizarOpen}
         title="Finalizar test"
-        description={`¿Estás seguro de terminar ${testActual.nombre}? Se guardarán tus respuestas de esta sección.`}
-        confirmLabel="Sí, finalizar y guardar"
+        description="No podrás modificar tus respuestas después. Se enviará tu informe a revisión del psicólogo."
+        confirmLabel="Sí, finalizar test"
         loading={guardando}
-        onConfirm={() => void guardarDimensionActual()}
+        onConfirm={() => void finalizarTest()}
         onCancel={() => setConfirmFinalizarOpen(false)}
       />
     </div>

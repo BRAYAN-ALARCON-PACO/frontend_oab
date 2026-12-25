@@ -10,9 +10,11 @@ export interface Rol {
   fechaCreacion: string;
 }
 
+export type CargoAdministrador = "DIRECCION" | "SECRETARIA";
+
 export interface AdministradorPerfil {
   idUsuarioAdministrador: number;
-  cargo: string;
+  cargo: CargoAdministrador | string;
   descripcion: string | null;
 }
 
@@ -36,6 +38,11 @@ export interface TutorPerfil {
   contactoAdicional: string | null;
 }
 
+export interface PsicologoPerfil {
+  idUsuarioPsicologo: number;
+  especialidad: string;
+}
+
 export interface UsuarioPublico {
   idUsuario: number;
   nombre: string;
@@ -44,17 +51,21 @@ export interface UsuarioPublico {
   username: string;
   ci: string;
   cambioPswd: boolean;
+  estado?: boolean;
+  /** @deprecated usar estado */
+  activo?: boolean;
   rol: Rol | null;
   administrador?: AdministradorPerfil;
   docente?: DocentePerfil;
   estudiante?: EstudiantePerfil;
   tutor?: TutorPerfil;
+  psicologo?: PsicologoPerfil;
 }
 
 export interface AuthResponse {
-  accessToken: string;
-  refreshToken: string;
   usuario: UsuarioPublico;
+  accessToken?: string;
+  refreshToken?: string;
 }
 
 export type CredencialesLogin = {

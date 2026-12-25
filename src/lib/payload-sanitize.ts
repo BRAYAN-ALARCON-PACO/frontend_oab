@@ -5,7 +5,6 @@ const CAMPOS_BASE_CREAR = [
   "paterno",
   "materno",
   "username",
-  "password",
   "ci",
   "tipo",
 ] as const;
@@ -23,6 +22,7 @@ const CAMPOS_POR_TIPO: Record<NombreRol, readonly string[]> = {
   docente: ["titulo", "especialidad"],
   estudiante: ["fecNaci", "direccion", "rude"],
   tutor: ["telefono", "direccion", "contactoAdicional"],
+  psicologo: ["especialidad"],
 };
 
 function pickAllowed(

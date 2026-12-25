@@ -9,11 +9,19 @@ export type ListarAnunciosResult = {
 };
 
 export async function listarAnunciosPublicos(): Promise<ListarAnunciosResult> {
-  const items = await apiGet<AnuncioPublico[]>(API_ROUTES.anuncio.list, {
-    revalidate: 120,
-  });
-  if (items === null) {
+  const raw = await apiGet<unknown>(
+    `${API_ROUTES.anuncio.list}?periodo=proximos&limit=50`,
+    { revalidate: 120 },
+  );
+  if (raw === null) {
     return { items: [], failed: true };
   }
-  return { items, failed: false };
+  if (typeof raw === "object" && raw !== null && "items" in raw) {
+    const paginado = raw as { items: AnuncioPublico[] };
+    return { items: paginado.items, failed: false };
+  }
+  if (Array.isArray(raw)) {
+    return { items: raw as AnuncioPublico[], failed: false };
+  }
+  return { items: [], failed: true };
 }

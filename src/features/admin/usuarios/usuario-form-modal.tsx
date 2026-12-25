@@ -10,6 +10,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CARGOS, ETIQUETAS_CARGO } from "@/features/admin/lib/cargos";
 import { ROLES, ROLES_OPCIONES, type NombreRol } from "@/constants/roles";
 import { edicionSchemas, registroSchemas } from "@/schemas/usuario.schema";
 import type { UsuarioPublico } from "@/types/auth";
@@ -113,21 +114,10 @@ export function UsuarioFormModal({
         </div>
 
         {modo === "crear" ? (
-          <>
-            <PasswordField
-              id="password"
-              label="Contraseña"
-              error={errors.password?.message as string}
-              {...form.register("password")}
-            />
-            <PasswordRequirements value={passwordNueva} />
-            <PasswordField
-              id="confirmPassword"
-              label="Confirmar contraseña"
-              error={errors.confirmPassword?.message as string}
-              {...form.register("confirmPassword")}
-            />
-          </>
+          <p className="text-sm text-muted-foreground">
+            El sistema generará una contraseña temporal que se mostrará una sola vez
+            tras crear el usuario.
+          </p>
         ) : null}
 
         <SubtipoFields tipo={tipo} form={form} />
@@ -176,7 +166,19 @@ function SubtipoFields({
     return (
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Cargo" error={errors.cargo?.message as string}>
-          <Input {...form.register("cargo")} />
+          <select
+            className="h-11 w-full rounded-xl border border-border bg-card px-3 text-sm"
+            {...form.register("cargo")}
+          >
+            <option value="">Seleccione…</option>
+            {([CARGOS.DIRECCION, CARGOS.SECRETARIA] as const).map(
+              (c) => (
+                <option key={c} value={c}>
+                  {ETIQUETAS_CARGO[c]}
+                </option>
+              ),
+            )}
+          </select>
         </Field>
         <Field label="Descripción" error={errors.descripcion?.message as string}>
           <Input {...form.register("descripcion")} />
@@ -194,6 +196,13 @@ function SubtipoFields({
           <Input {...form.register("especialidad")} />
         </Field>
       </div>
+    );
+  }
+  if (tipo === ROLES.PSICOLOGO) {
+    return (
+      <Field label="Especialidad" error={errors.especialidad?.message as string}>
+        <Input {...form.register("especialidad")} />
+      </Field>
     );
   }
   if (tipo === ROLES.ESTUDIANTE) {
@@ -237,19 +246,19 @@ function valoresIniciales(
       paterno: "",
       materno: "",
       username: "",
-      password: "",
-      confirmPassword: "",
       ci: "",
     };
     switch (tipo) {
       case ROLES.ADMINISTRADOR:
-        return { ...base, cargo: "", descripcion: "" };
+        return { ...base, cargo: CARGOS.SECRETARIA, descripcion: "" };
       case ROLES.DOCENTE:
         return { ...base, titulo: "", especialidad: "" };
       case ROLES.ESTUDIANTE:
         return { ...base, fecNaci: "", direccion: "", rude: "" };
       case ROLES.TUTOR:
         return { ...base, telefono: "", direccion: "", contactoAdicional: "" };
+      case ROLES.PSICOLOGO:
+        return { ...base, especialidad: "" };
     }
   }
 
@@ -290,6 +299,12 @@ function valoresIniciales(
       telefono: u.tutor.telefono,
       direccion: u.tutor.direccion,
       contactoAdicional: u.tutor.contactoAdicional ?? "",
+    };
+  }
+  if (u.psicologo) {
+    return {
+      ...baseEdit,
+      especialidad: u.psicologo.especialidad,
     };
   }
   return {

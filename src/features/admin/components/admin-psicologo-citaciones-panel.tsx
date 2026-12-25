@@ -1,0 +1,198 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
+import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
+import { mensajeDesdeApi } from "@/lib/api-error";
+import {
+  crearCitacionOrientacionAdmin,
+  fetchAdminOrientacionCitaciones,
+  fetchAdminOrientacionPanel,
+} from "@/services/admin.service";
+import { useAdminStore } from "@/stores/admin.store";
+const selectClass =
+  "w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground";
+
+export function AdminPsicologoCitacionesPanel() {
+  const gestion = useAdminStore((s) => s.gestion);
+  const hoy = new Date().toISOString().slice(0, 10);
+  const [estudiantes, setEstudiantes] = useState<
+    Array<{ idInscripcion: number; nombre: string; paralelo: string }>
+  >([]);
+  const [citaciones, setCitaciones] = useState<
+    Awaited<ReturnType<typeof fetchAdminOrientacionCitaciones>>["citaciones"]
+  >([]);
+  const [busqueda, setBusqueda] = useState("");
+  const [idInscripcion, setIdInscripcion] = useState<string>("");
+  const [form, setForm] = useState({
+    objetivo: "",
+    motivo: "",
+    fechaEmision: hoy,
+    fechaCita: hoy,
+  });
+
+  const cargar = useCallback(async () => {
+    try {
+      const [panel, lista] = await Promise.all([
+        fetchAdminOrientacionPanel(gestion ?? undefined),
+        fetchAdminOrientacionCitaciones(gestion ?? undefined),
+      ]);
+      setEstudiantes(
+        panel.estudiantes.map((e) => ({
+          idInscripcion: e.idInscripcion,
+          nombre: e.nombre,
+          paralelo: e.paralelo,
+        })),
+      );
+      setCitaciones(lista.citaciones);
+    } catch (e) {
+      toast.error(mensajeDesdeApi(e));
+    }
+  }, [gestion]);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  const filtrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    if (!q) return citaciones;
+    return citaciones.filter(
+      (c) =>
+        c.nombreEstudiante.toLowerCase().includes(q) ||
+        c.objetivo.toLowerCase().includes(q),
+    );
+  }, [citaciones, busqueda]);
+
+  const crear = async () => {
+    const id = Number(idInscripcion);
+    if (!idInscripcion || Number.isNaN(id)) {
+      toast.error("Elige un estudiante de sexto");
+      return;
+    }
+    try {
+      await crearCitacionOrientacionAdmin({
+        ...form,
+        idInscripcion: id,
+      });
+      toast.success("Citación programada");
+      setForm({ objetivo: "", motivo: "", fechaEmision: hoy, fechaCita: hoy });
+      setIdInscripcion("");
+      void cargar();
+    } catch (e) {
+      toast.error(mensajeDesdeApi(e));
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <DocenteSectionHeader
+        title="Citaciones — 6.º secundaria"
+        subtitle="Agenda citas con tutores para estudiantes de sexto en la gestión activa."
+      />
+
+      <div className="glass-card space-y-4 rounded-2xl border p-4">
+        <p className="text-sm font-medium">Nueva citación</p>
+        <select
+          className={selectClass}
+          value={idInscripcion}
+          onChange={(e) => setIdInscripcion(e.target.value)}
+        >
+          <option value="">Elige un estudiante</option>
+          {estudiantes.map((e) => (
+            <option key={e.idInscripcion} value={String(e.idInscripcion)}>
+              {e.nombre} (paralelo {e.paralelo})
+            </option>
+          ))}
+        </select>
+        <Input
+          placeholder="Objetivo de la cita"
+          value={form.objetivo}
+          onChange={(ev) => setForm((f) => ({ ...f, objetivo: ev.target.value }))}
+        />
+        <Input
+          placeholder="Motivo"
+          value={form.motivo}
+          onChange={(ev) => setForm((f) => ({ ...f, motivo: ev.target.value }))}
+        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs text-muted-foreground">
+            Fecha emisión
+            <Input
+              type="date"
+              className="mt-1"
+              value={form.fechaEmision}
+              onChange={(ev) =>
+                setForm((f) => ({ ...f, fechaEmision: ev.target.value }))
+              }
+            />
+          </label>
+          <label className="text-xs text-muted-foreground">
+            Fecha de la cita
+            <Input
+              type="date"
+              className="mt-1"
+              value={form.fechaCita}
+              onChange={(ev) =>
+                setForm((f) => ({ ...f, fechaCita: ev.target.value }))
+              }
+            />
+          </label>
+        </div>
+        <Button type="button" onClick={() => void crear()}>
+          Registrar citación
+        </Button>
+      </div>
+
+      <Input
+        placeholder="Buscar en historial…"
+        value={busqueda}
+        onChange={(e) => setBusqueda(e.target.value)}
+        className="max-w-sm"
+      />
+
+      <ListaCitaciones filtrados={filtrados} />
+    </div>
+  );
+}
+
+function ListaCitaciones({
+  filtrados,
+}: {
+  filtrados: Awaited<
+    ReturnType<typeof fetchAdminOrientacionCitaciones>
+  >["citaciones"];
+}) {
+  if (filtrados.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        No hay citaciones registradas para sexto de secundaria en esta gestión.
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-3">
+      {filtrados.map((c) => (
+        <DocenteFeedCard
+          key={c.idCitacion}
+          title={c.nombreEstudiante}
+          subtitle={`Paralelo ${c.paralelo} · ${c.estado}`}
+          fecha={c.fechaCita}
+          chips={[{ label: "Orientación", variant: "default" }]}
+        >
+          <p>{c.objetivo}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Motivo: {c.motivo}
+            <br />
+            Emitida {c.fechaEmision}
+            {c.docenteCitador ? ` · canal docente: ${c.docenteCitador}` : ""}
+          </p>
+        </DocenteFeedCard>
+      ))}
+    </div>
+  );
+}

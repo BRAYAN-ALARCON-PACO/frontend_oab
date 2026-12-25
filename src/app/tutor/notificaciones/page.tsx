@@ -1,7 +1,7 @@
-import { TutorNotificacionesPanel } from "@/features/tutor/components/tutor-notificaciones-panel";
+import { NotificacionesPanel } from "@/features/notificacion/components/notificaciones-panel";
 
 export const instant = false;
 
 export default function TutorNotificacionesPage() {
-  return <TutorNotificacionesPanel />;
+  return <NotificacionesPanel />;
 }

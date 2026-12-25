@@ -19,12 +19,13 @@ import {
 } from "@/constants/roles";
 import { mensajeDesdeAxios } from "@/lib/api-error";
 import { coincideBusquedaUsuario, nombreCompleto } from "@/lib/usuario-display";
-import { authService } from "@/services/auth.service";
 import {
   actualizarUsuarioPorRol,
+  rolCreateService,
   usuarioService,
 } from "@/services/usuario.service";
 import type { UsuarioPublico } from "@/types/auth";
+import { useAuthStore } from "@/stores/auth.store";
 
 type FiltroRol = "todos" | NombreRol;
 
@@ -40,6 +41,12 @@ export function UsuariosPanel() {
   const [confirmReset, setConfirmReset] = useState<UsuarioPublico | null>(null);
   const [reseteando, setReseteando] = useState(false);
   const [passwordTemporal, setPasswordTemporal] = useState<string | null>(null);
+  const [confirmActivo, setConfirmActivo] = useState<{
+    usuario: UsuarioPublico;
+    activo: boolean;
+  } | null>(null);
+  const [cambiandoActivo, setCambiandoActivo] = useState(false);
+  const sesionId = useAuthStore((s) => s.usuario?.idUsuario);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -88,7 +95,16 @@ export function UsuariosPanel() {
     setGuardando(true);
     try {
       if (modo === "crear") {
-        await authService.register(tipo, values);
+        const crearPorRol = rolCreateService as Record<
+          NombreRol,
+          (
+            body: Record<string, unknown>,
+          ) => Promise<{ passwordTemporal?: string }>
+        >;
+        const resultado = await crearPorRol[tipo](values);
+        if (resultado.passwordTemporal) {
+          setPasswordTemporal(resultado.passwordTemporal);
+        }
         toast.success("Usuario creado");
       } else if (seleccionado) {
         await actualizarUsuarioPorRol(seleccionado, tipo, values);
@@ -100,6 +116,31 @@ export function UsuariosPanel() {
       toast.error(mensajeDesdeAxios(error));
     } finally {
       setGuardando(false);
+    }
+  };
+
+  const confirmarActivo = async () => {
+    if (!confirmActivo) return;
+    if (confirmActivo.usuario.idUsuario === sesionId && !confirmActivo.activo) {
+      toast.error("No puedes desactivar tu propia cuenta");
+      setConfirmActivo(null);
+      return;
+    }
+    setCambiandoActivo(true);
+    try {
+      await usuarioService.actualizarEstado(
+        confirmActivo.usuario.idUsuario,
+        confirmActivo.activo,
+      );
+      toast.success(
+        confirmActivo.activo ? "Usuario habilitado" : "Usuario deshabilitado",
+      );
+      setConfirmActivo(null);
+      await cargar();
+    } catch (error) {
+      toast.error(mensajeDesdeAxios(error));
+    } finally {
+      setCambiandoActivo(false);
     }
   };
 
@@ -163,6 +204,7 @@ export function UsuariosPanel() {
                   <th className="px-4 py-3">Usuario</th>
                   <th className="px-4 py-3">Rol</th>
                   <th className="px-4 py-3">CI</th>
+                  <th className="px-4 py-3">Estado</th>
                   <th className="px-4 py-3">Contraseña</th>
                   <th className="px-4 py-3 text-right">Acciones</th>
                 </tr>
@@ -170,13 +212,13 @@ export function UsuariosPanel() {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                       Cargando usuarios…
                     </td>
                   </tr>
                 ) : filtrados.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                       Sin resultados
                     </td>
                   </tr>
@@ -189,6 +231,33 @@ export function UsuariosPanel() {
                       </td>
                       <td className="px-4 py-3 capitalize">{u.rol?.nombre ?? "—"}</td>
                       <td className="px-4 py-3">{u.ci}</td>
+                      <td className="px-4 py-3">
+                        {(u.estado ?? u.activo) !== false ? (
+                          <Badge variant="success">Activo</Badge>
+                        ) : (
+                          <Badge variant="muted">Inactivo</Badge>
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="mt-1 h-7 px-2 text-xs"
+                          disabled={
+                            u.idUsuario === sesionId &&
+                            (u.estado ?? u.activo) !== false
+                          }
+                          onClick={() =>
+                            setConfirmActivo({
+                              usuario: u,
+                              activo: (u.estado ?? u.activo) === false,
+                            })
+                          }
+                        >
+                          {(u.estado ?? u.activo) !== false
+                            ? "Deshabilitar"
+                            : "Habilitar"}
+                        </Button>
+                      </td>
                       <td className="px-4 py-3">
                         {u.cambioPswd ? (
                           <Badge variant="warning">Cambio pendiente</Badge>
@@ -235,6 +304,24 @@ export function UsuariosPanel() {
         loading={guardando}
         onClose={() => setModalAbierto(false)}
         onSubmit={guardar}
+      />
+
+      <ConfirmDialog
+        open={!!confirmActivo}
+        title={
+          confirmActivo?.activo ? "Habilitar usuario" : "Deshabilitar usuario"
+        }
+        description={
+          confirmActivo
+            ? confirmActivo.activo
+              ? `¿Habilitar el acceso de ${nombreCompleto(confirmActivo.usuario)}?`
+              : `¿Deshabilitar el acceso de ${nombreCompleto(confirmActivo.usuario)}? No podrá iniciar sesión.`
+            : ""
+        }
+        confirmLabel={confirmActivo?.activo ? "Habilitar" : "Deshabilitar"}
+        loading={cambiandoActivo}
+        onConfirm={() => void confirmarActivo()}
+        onCancel={() => setConfirmActivo(null)}
       />
 
       <ConfirmDialog

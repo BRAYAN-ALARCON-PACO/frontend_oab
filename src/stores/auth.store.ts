@@ -1,4 +1,4 @@
-/** Sesión del dashboard (cliente). Cliente HTTP autenticado: `src/services/api.ts`. */
+/** Sesión del dashboard (cliente). Autenticación por cookies httpOnly vía /api. */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -7,8 +7,8 @@ import type { AuthResponse, UsuarioPublico } from "@/types";
 
 type AuthState = {
   usuario: UsuarioPublico | null;
-  /** Solo en memoria (no se persiste); la renovación usa cookie httpOnly vía BFF. */
   accessToken: string | null;
+  refreshToken: string | null;
   _hasHydrated: boolean;
   setHasHydrated: (value: boolean) => void;
   setSession: (data: AuthResponse) => void;
@@ -23,6 +23,7 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       usuario: null,
       accessToken: null,
+      refreshToken: null,
       _hasHydrated: false,
 
       setHasHydrated: (value) => set({ _hasHydrated: value }),
@@ -33,7 +34,8 @@ export const useAuthStore = create<AuthState>()(
         });
         set({
           usuario: data.usuario,
-          accessToken: data.accessToken,
+          accessToken: data.accessToken ?? null,
+          refreshToken: data.refreshToken ?? null,
         });
       },
 
@@ -46,22 +48,27 @@ export const useAuthStore = create<AuthState>()(
         set({
           usuario: null,
           accessToken: null,
+          refreshToken: null,
         });
       },
 
       syncSession: async () => {
-        const { usuario, accessToken } = get();
-        if (!usuario && !accessToken) return;
+        const { usuario } = get();
+        if (!usuario) return;
         try {
-          if (!accessToken) {
-            const data = await authService.refresh();
-            set({ accessToken: data.accessToken, usuario: data.usuario });
-            return;
-          }
           const perfil = await authService.me();
           set({ usuario: perfil });
         } catch {
-          get().clearSession();
+          try {
+            const data = await authService.refresh();
+            set({
+              usuario: data.usuario,
+              accessToken: data.accessToken ?? null,
+              refreshToken: data.refreshToken ?? null,
+            });
+          } catch {
+            get().clearSession();
+          }
         }
       },
 
@@ -80,10 +87,8 @@ export const useAuthStore = create<AuthState>()(
       },
     }),
     {
-      name: "oab-auth",
-      partialize: (state) => ({
-        usuario: state.usuario,
-      }),
+      name: "auth-store",
+      partialize: (state) => ({ usuario: state.usuario }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
       },

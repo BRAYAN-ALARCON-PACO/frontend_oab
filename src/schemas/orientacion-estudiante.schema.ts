@@ -29,6 +29,12 @@ export const catalogoOrientacionSchema = z.object({
   tests: z.array(testCatalogoSchema),
 });
 
+export const estadoOrientacionSchema = z.object({
+  finalizado: z.boolean(),
+  idInforme: z.number().int().positive().optional(),
+  estadoInforme: z.string().optional(),
+});
+
 export const misRespuestasOrientacionSchema = z.object({
   items: z.array(
     z.object({
@@ -94,6 +100,7 @@ export const miInformeVocacionalSchema = z.object({
   estadoPendiente: z.enum(["EN_REVISION", "RECHAZADO"]).optional(),
 });
 
+export type EstadoOrientacion = z.infer<typeof estadoOrientacionSchema>;
 export type CatalogoOrientacion = z.infer<typeof catalogoOrientacionSchema>;
 export type MisRespuestasOrientacion = z.infer<
   typeof misRespuestasOrientacionSchema
