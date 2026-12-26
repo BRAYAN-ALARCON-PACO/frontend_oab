@@ -33,6 +33,7 @@ export function OrientacionHubPanel() {
   const [error, setError] = useState<string | null>(null);
 
   const [estadoFinalizado, setEstadoFinalizado] = useState(false);
+  const [puedeRepetir, setPuedeRepetir] = useState(false);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -43,6 +44,7 @@ export function OrientacionHubPanel() {
         orientacionEstudianteService.estado(),
       ]);
       setEstadoFinalizado(estado.finalizado);
+      setPuedeRepetir(estado.puedeRepetir === true);
       setResultados(data);
     } catch (err) {
       setError(mensajeDesdeApi(err));
@@ -80,7 +82,15 @@ export function OrientacionHubPanel() {
 
   return (
     <div className="space-y-8">
-      {estadoFinalizado ? (
+      {puedeRepetir ? (
+        <p
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground"
+          role="status"
+        >
+          Tu informe fue devuelto. Puedes volver a responder el test y enviarlo
+          a revisión.
+        </p>
+      ) : estadoFinalizado ? (
         <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
           Test finalizado: tu informe vocacional está en revisión del psicólogo.
           Puedes consultar resultados en modo de solo lectura.
@@ -125,7 +135,9 @@ export function OrientacionHubPanel() {
           descripcion={
             estadoFinalizado
               ? "Test cerrado (solo lectura)"
-              : "RIASEC y HEXACO por dimensión"
+              : puedeRepetir
+                ? "Repetir test tras devolución del informe"
+                : "RIASEC y HEXACO por dimensión"
           }
           icon={ClipboardCheck}
         />

@@ -29,12 +29,10 @@ const ACCIONES_DOCENTE: EstadoAsistenciaDocente[] = [
 export function DocenteCursosAsistenciaVista({
   idGrado,
   idParalelo,
-  idMateria,
   fechaInicial,
 }: {
   idGrado: number;
   idParalelo: number;
-  idMateria?: number;
   fechaInicial?: string;
 }) {
   const gestion = useDocenteStore((s) => s.gestion);
@@ -53,7 +51,6 @@ export function DocenteCursosAsistenciaVista({
         idParalelo,
         fecha,
         gestion ?? undefined,
-        idMateria,
       );
       setData(resp);
     } catch (e) {
@@ -61,7 +58,7 @@ export function DocenteCursosAsistenciaVista({
     } finally {
       setLoading(false);
     }
-  }, [fecha, gestion, idGrado, idParalelo, idMateria]);
+  }, [fecha, gestion, idGrado, idParalelo]);
 
   useCargarDatos(cargar, [cargar]);
 

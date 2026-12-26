@@ -133,11 +133,9 @@ export const API_ROUTES = {
       idParalelo: number,
       fecha: string,
       gestion?: number,
-      idMateria?: number,
     ) => {
       const query = new URLSearchParams({ fecha });
       if (gestion != null) query.set("gestion", String(gestion));
-      if (idMateria != null) query.set("idMateria", String(idMateria));
       return `/docente/cursos/${idGrado}/${idParalelo}/asistencia?${query.toString()}`;
     },
     libretaTrimestre: (

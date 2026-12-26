@@ -60,6 +60,7 @@ export function OrientacionTestPanel() {
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [bateriaCompletada, setBateriaCompletada] = useState(false);
   const [finalizado, setFinalizado] = useState(false);
+  const [puedeRepetir, setPuedeRepetir] = useState(false);
   const [confirmFinalizarOpen, setConfirmFinalizarOpen] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -72,9 +73,13 @@ export function OrientacionTestPanel() {
         orientacionEstudianteService.estado(),
       ]);
       setCatalogo(cat);
+      setPuedeRepetir(estado.puedeRepetir === true);
       if (estado.finalizado) {
         setFinalizado(true);
         setBateriaCompletada(true);
+      } else if (estado.puedeRepetir) {
+        setFinalizado(false);
+        setBateriaCompletada(false);
       }
       const mapa = new Map<number, number>();
       for (const item of mis.items) {
@@ -256,6 +261,7 @@ export function OrientacionTestPanel() {
       await orientacionEstudianteService.finalizar();
       setFinalizado(true);
       setBateriaCompletada(true);
+      setPuedeRepetir(false);
       setConfirmFinalizarOpen(false);
     } catch (err) {
       const code = codigoHttp(err);
@@ -271,7 +277,7 @@ export function OrientacionTestPanel() {
     }
   };
 
-  if (bateriaCompletada || finalizado) {
+  if ((bateriaCompletada || finalizado) && !puedeRepetir) {
     return (
       <div className="glass-card space-y-5 rounded-2xl p-6 text-center sm:p-8">
         <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-celeste-400/15 text-celeste-500">
@@ -314,6 +320,15 @@ export function OrientacionTestPanel() {
 
   return (
     <div className="space-y-6">
+      {puedeRepetir ? (
+        <p
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground"
+          role="status"
+        >
+          Tu informe fue devuelto. Puedes corregir tus respuestas y enviar el
+          test de nuevo.
+        </p>
+      ) : null}
       <div className="glass-card space-y-3 rounded-2xl p-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -385,7 +400,7 @@ export function OrientacionTestPanel() {
             disabled={!todasRespondidas || guardando}
             onClick={() => setConfirmFinalizarOpen(true)}
           >
-            Finalizar test
+            {puedeRepetir ? "Repetir test" : "Finalizar test"}
           </Button>
         ) : esUltimaDimensionDelTest && !catalogoCompleto ? (
           <Button
@@ -408,9 +423,13 @@ export function OrientacionTestPanel() {
 
       <ConfirmDialog
         open={confirmFinalizarOpen}
-        title="Finalizar test"
-        description="No podrás modificar tus respuestas después. Se enviará tu informe a revisión del psicólogo."
-        confirmLabel="Sí, finalizar test"
+        title={puedeRepetir ? "Repetir test" : "Finalizar test"}
+        description={
+          puedeRepetir
+            ? "Se enviará un nuevo informe a revisión del psicólogo. El informe devuelto anterior se conservará en el historial."
+            : "No podrás modificar tus respuestas después. Se enviará tu informe a revisión del psicólogo."
+        }
+        confirmLabel={puedeRepetir ? "Sí, enviar de nuevo" : "Sí, finalizar test"}
         loading={guardando}
         onConfirm={() => void finalizarTest()}
         onCancel={() => setConfirmFinalizarOpen(false)}

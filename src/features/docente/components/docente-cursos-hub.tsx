@@ -77,7 +77,6 @@ export function DocenteCursosHub() {
       <DocenteCursosAsistenciaVista
         idGrado={ids.idGrado}
         idParalelo={ids.idParalelo}
-        idMateria={ids.idMateria ?? undefined}
         fechaInicial={ids.fecha}
       />
     );

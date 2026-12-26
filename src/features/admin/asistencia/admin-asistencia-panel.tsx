@@ -100,7 +100,6 @@ export function AdminAsistenciaPanel() {
           fecha,
           estado,
           idUsuarioEstudiante,
-          idMateria: null,
         });
       }
       await cargar();

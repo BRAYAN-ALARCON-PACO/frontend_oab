@@ -33,6 +33,7 @@ export const estadoOrientacionSchema = z.object({
   finalizado: z.boolean(),
   idInforme: z.number().int().positive().optional(),
   estadoInforme: z.string().optional(),
+  puedeRepetir: z.boolean().optional(),
 });
 
 export const misRespuestasOrientacionSchema = z.object({

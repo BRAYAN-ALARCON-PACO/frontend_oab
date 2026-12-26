@@ -30,7 +30,13 @@ import { useAuthStore } from "@/stores/auth.store";
 import { useDocenteStore } from "@/stores/docente.store";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import toast from "react-hot-toast";
 
 export function DocenteCursosTrimestreVista({

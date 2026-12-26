@@ -76,11 +76,10 @@ export async function crearAsistenciaAdmin(body: {
   fecha: string;
   estado: string;
   idUsuarioEstudiante: number;
-  idMateria?: null;
 }) {
   const { data } = await api.post<{ idAsistencia: number; estado: string }>(
     API_ROUTES.admin.asistenciaCrear,
-    { ...body, idMateria: null },
+    body,
   );
   return data;
 }
