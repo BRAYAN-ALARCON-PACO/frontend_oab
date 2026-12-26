@@ -18,14 +18,36 @@ import { useAuthStore } from "@/stores/auth.store";
 import { useDocenteStore } from "@/stores/docente.store";
 import toast from "react-hot-toast";
 
+import {
+  AvisoReferenciaAusente,
+  avisoReferenciaAusenteVisible,
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
+
+type CitacionItem = Awaited<ReturnType<typeof fetchCitacionesDocente>>[number];
+const getIdCitacion = (c: CitacionItem) => c.idCitacion;
+
 export function DocenteCitacionesPanel() {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <DocenteCitacionesPanelInner />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function DocenteCitacionesPanelInner() {
+  const { ref, limpiar } = useReferenciaDestacada();
   const usuario = useAuthStore((s) => s.usuario);
   const gestion = useDocenteStore((s) => s.gestion);
   const curso = useDocenteStore((s) => s.curso);
   const [idMateria, setIdMateria] = useState<number | null>(
     useDocenteStore.getState().idMateria,
   );
-  const [items, setItems] = useState<Awaited<ReturnType<typeof fetchCitacionesDocente>>>([]);
+  const [items, setItems] = useState<CitacionItem[]>([]);
+  const [listo, setListo] = useState(false);
   const [busqueda, setBusqueda] = useState("");
   const [idInscripcion, setIdInscripcion] = useState<number | null>(null);
   const hoy = new Date().toISOString().slice(0, 10);
@@ -38,10 +60,13 @@ export function DocenteCitacionesPanel() {
 
   const cargar = useCallback(async () => {
     if (!usuario) return;
+    setListo(false);
     try {
       setItems(await fetchCitacionesDocente(usuario.idUsuario));
     } catch (e) {
       toast.error(mensajeDesdeApi(e));
+    } finally {
+      setListo(true);
     }
   }, [usuario]);
 
@@ -58,6 +83,21 @@ export function DocenteCitacionesPanel() {
       return nombre.toLowerCase().includes(q) || c.objetivo.toLowerCase().includes(q);
     });
   }, [items, busqueda]);
+
+  const cargado = listo && usuario != null;
+  useDestacarReferencia({
+    ref,
+    items: filtrados,
+    cargado,
+    getId: getIdCitacion,
+    limpiar,
+  });
+  const avisoAusente = avisoReferenciaAusenteVisible(
+    ref,
+    cargado,
+    items,
+    getIdCitacion,
+  );
 
   const crear = async () => {
     if (idInscripcion == null) {
@@ -77,6 +117,7 @@ export function DocenteCitacionesPanel() {
 
   return (
     <div className="space-y-6">
+      <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
       <DocenteSectionHeader title="Citaciones" subtitle="Seguimiento con tutores" />
       <Input
         placeholder="Buscar estudiante u objetivo…"
@@ -143,18 +184,19 @@ export function DocenteCitacionesPanel() {
             ? `${c.inscripcion.paralelo.grado?.nombre ?? ""} ${c.inscripcion.paralelo.nombre}`.trim()
             : undefined;
           return (
-            <DocenteFeedCard
-              key={c.idCitacion}
-              title={estudiante}
-              subtitle={c.objetivo}
-              fecha={c.fechaCita}
-              chips={[
-                { label: c.estado },
-                ...(cursoLbl ? [{ label: cursoLbl }] : []),
-              ]}
-            >
-              {c.motivo}
-            </DocenteFeedCard>
+            <div key={c.idCitacion} {...propsReferencia(c.idCitacion)}>
+              <DocenteFeedCard
+                title={estudiante}
+                subtitle={c.objetivo}
+                fecha={c.fechaCita}
+                chips={[
+                  { label: c.estado },
+                  ...(cursoLbl ? [{ label: cursoLbl }] : []),
+                ]}
+              >
+                {c.motivo}
+              </DocenteFeedCard>
+            </div>
           );
         })}
       </div>

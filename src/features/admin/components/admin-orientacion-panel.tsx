@@ -24,6 +24,17 @@ import { fetchAdminOrientacionPanel } from "@/services/admin.service";
 import { useAdminStore } from "@/stores/admin.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import {
+  AvisoReferenciaAusente,
+  avisoReferenciaAusenteVisible,
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
+
+const getIdInformeEstudiante = (e: EstudianteOrientacionAdmin) =>
+  e.informe?.idInforme;
 
 const selectClass =
   "rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground";
@@ -86,7 +97,12 @@ function FilaEstudiante({ estudiante }: { estudiante: EstudianteOrientacionAdmin
   }, [estudiante.dimensiones]);
 
   return (
-    <article className="rounded-xl border border-border bg-card shadow-sm">
+    <article
+      className="rounded-xl border border-border bg-card shadow-sm"
+      {...(estudiante.informe
+        ? propsReferencia(estudiante.informe.idInforme)
+        : {})}
+    >
       <button
         type="button"
         className="flex w-full flex-wrap items-center gap-3 p-4 text-left transition hover:bg-muted/40"
@@ -250,6 +266,15 @@ function BarraProgreso({ porcentaje }: { porcentaje: number }) {
 }
 
 export function AdminOrientacionPanel() {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <AdminOrientacionPanelInner />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function AdminOrientacionPanelInner() {
+  const { ref, limpiar } = useReferenciaDestacada();
   const gestion = useAdminStore((s) => s.gestion);
   const [panel, setPanel] = useState<AdminOrientacionPanel | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -287,8 +312,25 @@ export function AdminOrientacionPanel() {
 
   const gestionLabel = panel?.gestion ?? gestion ?? "—";
 
+  const cargado = !cargando && panel != null;
+  const todosEstudiantes = panel?.estudiantes ?? [];
+  useDestacarReferencia({
+    ref,
+    items: estudiantesFiltrados,
+    cargado,
+    getId: getIdInformeEstudiante,
+    limpiar,
+  });
+  const avisoAusente = avisoReferenciaAusenteVisible(
+    ref,
+    cargado,
+    todosEstudiantes,
+    getIdInformeEstudiante,
+  );
+
   return (
     <div className="space-y-6">
+      <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
       <DocenteSectionHeader
         eyebrow="Sexto de secundaria"
         title="Orientación vocacional"

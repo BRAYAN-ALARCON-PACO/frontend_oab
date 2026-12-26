@@ -90,6 +90,7 @@ function rutaDocente(tipo: TipoNotificacion): string {
 function rutaPsicologo(tipo: TipoNotificacion): string {
   switch (tipo) {
     case "CITACION":
+      return "/psicologo/citaciones";
     case "INFORME":
       return "/psicologo/orientacion";
     default:
@@ -98,8 +99,50 @@ function rutaPsicologo(tipo: TipoNotificacion): string {
 }
 
 function rutaAdmin(tipo: TipoNotificacion): string {
-  if (tipo === "ANUNCIO") return "/admin/dashboard";
-  return "/admin/notificaciones";
+  switch (tipo) {
+    case "ANUNCIO":
+      return "/admin/dashboard";
+    case "PERMISO":
+      return "/admin/permisos";
+    case "CITACION":
+      return "/admin/citaciones";
+    default:
+      return "/admin/notificaciones";
+  }
+}
+
+function usaRefEnRuta(rol: NombreRol, tipo: TipoNotificacion): boolean {
+  if (rol === ROLES.ESTUDIANTE) {
+    return tipo === "ALERTA" || tipo === "CITACION" || tipo === "COMUNICADO";
+  }
+  if (rol === ROLES.TUTOR) {
+    return tipo === "CITACION" || tipo === "COMUNICADO" || tipo === "PERMISO";
+  }
+  if (rol === ROLES.DOCENTE) {
+    return (
+      tipo === "ALERTA" ||
+      tipo === "CITACION" ||
+      tipo === "COMUNICADO" ||
+      tipo === "PERMISO"
+    );
+  }
+  if (rol === ROLES.ADMINISTRADOR) {
+    return tipo === "PERMISO" || tipo === "CITACION";
+  }
+  if (rol === ROLES.PSICOLOGO) {
+    return tipo === "CITACION" || tipo === "INFORME";
+  }
+  return false;
+}
+
+function adjuntarRef(
+  path: string,
+  idReferencia: number | null | undefined,
+  conRef: boolean,
+): string {
+  if (!conRef || idReferencia == null || idReferencia <= 0) return path;
+  const sep = path.includes("?") ? "&" : "?";
+  return `${path}${sep}ref=${idReferencia}`;
 }
 
 export function paginaNotificacionesPorRol(rol: NombreRol): string {
@@ -115,29 +158,28 @@ export function rutaDesdeNotificacion(
 ): string {
   const tipo = notificacion.tipo;
   const idEst = notificacion.idUsuarioEstudiante;
+  const idRef = notificacion.idReferencia;
+  const conRef = usaRefEnRuta(rol, tipo);
+
+  let path: string;
 
   if (rol === ROLES.TUTOR) {
     if (idEst != null) {
-      return rutaTutorConEstudiante(idEst, tipo);
+      path = rutaTutorConEstudiante(idEst, tipo);
+    } else {
+      path = paginaNotificacionesPorRol(rol);
     }
-    return paginaNotificacionesPorRol(rol);
+  } else if (rol === ROLES.ESTUDIANTE) {
+    path = rutaPorRolEstudiante(tipo);
+  } else if (rol === ROLES.DOCENTE) {
+    path = rutaDocente(tipo);
+  } else if (rol === ROLES.PSICOLOGO) {
+    path = rutaPsicologo(tipo);
+  } else if (rol === ROLES.ADMINISTRADOR) {
+    path = rutaAdmin(tipo);
+  } else {
+    path = paginaNotificacionesPorRol(rol);
   }
 
-  if (rol === ROLES.ESTUDIANTE) {
-    return rutaPorRolEstudiante(tipo);
-  }
-
-  if (rol === ROLES.DOCENTE) {
-    return rutaDocente(tipo);
-  }
-
-  if (rol === ROLES.PSICOLOGO) {
-    return rutaPsicologo(tipo);
-  }
-
-  if (rol === ROLES.ADMINISTRADOR) {
-    return rutaAdmin(tipo);
-  }
-
-  return paginaNotificacionesPorRol(rol);
+  return adjuntarRef(path, idRef, conRef);
 }

@@ -8,8 +8,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { nombreDocenteCorto } from "@/features/tutor/lib/horario-display";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import type { CitacionTutor } from "@/schemas/tutor-citaciones.schema";
+import {
+  AvisoReferenciaAusente,
+  avisoReferenciaAusenteVisible,
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
 import { tutorService } from "@/services/tutor.service";
 import { cn } from "@/lib/utils";
+
+const getIdCitacion = (c: CitacionTutor) => c.idCitacion;
 
 type TabCitacion = "proximas" | "historial";
 
@@ -30,6 +40,15 @@ function hoyCadenaLocal(): string {
 }
 
 export function TutorCitacionesPanel({ idEstudiante }: { idEstudiante: number }) {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <TutorCitacionesPanelInner idEstudiante={idEstudiante} />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function TutorCitacionesPanelInner({ idEstudiante }: { idEstudiante: number }) {
+  const { ref, limpiar } = useReferenciaDestacada();
   const [items, setItems] = useState<CitacionTutor[]>([]);
   const [tab, setTab] = useState<TabCitacion>("proximas");
   const [loading, setLoading] = useState(true);
@@ -74,6 +93,21 @@ export function TutorCitacionesPanel({ idEstudiante }: { idEstudiante: number })
 
   const visibles = tab === "proximas" ? proximas : historial;
 
+  const cargado = !loading && error == null;
+  useDestacarReferencia({
+    ref,
+    items: visibles,
+    cargado,
+    getId: getIdCitacion,
+    limpiar,
+  });
+  const avisoAusente = avisoReferenciaAusenteVisible(
+    ref,
+    cargado,
+    visibles,
+    getIdCitacion,
+  );
+
   if (loading) {
     return (
       <div className="space-y-3" aria-busy="true">
@@ -93,6 +127,7 @@ export function TutorCitacionesPanel({ idEstudiante }: { idEstudiante: number })
 
   return (
     <div className="space-y-4">
+      <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
       <div
         className="inline-flex rounded-xl border border-border p-1"
         role="tablist"
@@ -135,7 +170,7 @@ export function TutorCitacionesPanel({ idEstudiante }: { idEstudiante: number })
           {visibles.map((c) => {
             const esProxima = tab === "proximas";
             return (
-              <li key={c.idCitacion}>
+              <li key={c.idCitacion} {...propsReferencia(c.idCitacion)}>
                 <Card
                   className={cn(
                     esProxima && "border-marino-600/40 bg-muted/20",

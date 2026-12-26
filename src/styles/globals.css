@@ -446,3 +446,35 @@ html[data-magicui-theme-vt="active"]::view-transition-new(root) {
     scroll-behavior: auto;
   }
 }
+
+.ref-resaltado {
+  outline: 2px solid #0ea5e9;
+  outline-offset: 2px;
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, #0ea5e9 25%, transparent),
+    0 0 24px color-mix(in srgb, #38bdf8 45%, transparent);
+  animation: ref-resaltado-brillo 3s ease-out forwards;
+}
+
+@keyframes ref-resaltado-brillo {
+  0% {
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, #0ea5e9 40%, transparent),
+      0 0 32px color-mix(in srgb, #38bdf8 55%, transparent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, #0ea5e9 15%, transparent),
+      0 0 8px color-mix(in srgb, #38bdf8 20%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ref-resaltado {
+    animation: none;
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, #0ea5e9 30%, transparent),
+      0 0 0 2px #0ea5e9;
+  }
+}

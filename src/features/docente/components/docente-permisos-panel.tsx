@@ -17,24 +17,43 @@ import { mensajeDesdeApi } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
 
+import {
+  AvisoReferenciaAusente,
+  avisoReferenciaAusenteVisible,
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
+
+type PermisoFila = {
+  idPermiso: number;
+  motivo: string;
+  estado: string;
+  fechaInicio: string;
+  fechaFin: string;
+  fechasAsistencia: string[];
+  administrador: {
+    nombre: string;
+    paterno: string;
+    materno: string;
+  } | null;
+};
+
 type PermisoResp = {
   curso?: { grado: string; paralelo: string };
   items?: {
     nombre: string;
-    permisos: {
-      motivo: string;
-      estado: string;
-      fechaInicio: string;
-      fechaFin: string;
-      fechasAsistencia: string[];
-      administrador: {
-        nombre: string;
-        paterno: string;
-        materno: string;
-      } | null;
-    }[];
+    permisos: PermisoFila[];
   }[];
 };
+
+type TarjetaPermiso = {
+  estudiante: string;
+  permiso: PermisoFila;
+};
+
+const getIdPermisoTarjeta = (t: TarjetaPermiso) => t.permiso.idPermiso;
 
 type ModoFiltro = "todos" | "hoy" | "mes" | "dia" | "rango";
 
@@ -79,6 +98,15 @@ function paramsDesdeModo(
 }
 
 export function DocentePermisosPanel() {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <DocentePermisosPanelInner />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function DocentePermisosPanelInner() {
+  const { ref, limpiar } = useReferenciaDestacada();
   const gestion = useDocenteStore((s) => s.gestion);
   const curso = useDocenteStore((s) => s.curso);
   const [data, setData] = useState<PermisoResp | null>(null);
@@ -112,10 +140,7 @@ export function DocentePermisosPanel() {
   useCargarDatos(cargar, [cargar]);
 
   const tarjetas = useMemo(() => {
-    const out: {
-      estudiante: string;
-      permiso: NonNullable<PermisoResp["items"]>[0]["permisos"][0];
-    }[] = [];
+    const out: TarjetaPermiso[] = [];
     for (const row of data?.items ?? []) {
       for (const p of row.permisos ?? []) {
         out.push({ estudiante: row.nombre, permiso: p });
@@ -123,6 +148,21 @@ export function DocentePermisosPanel() {
     }
     return out;
   }, [data]);
+
+  const cargado = curso != null && data != null;
+  useDestacarReferencia({
+    ref,
+    items: tarjetas,
+    cargado,
+    getId: getIdPermisoTarjeta,
+    limpiar,
+  });
+  const avisoAusente = avisoReferenciaAusenteVisible(
+    ref,
+    cargado,
+    tarjetas,
+    getIdPermisoTarjeta,
+  );
 
   if (!curso) {
     return (
@@ -137,6 +177,7 @@ export function DocentePermisosPanel() {
 
   return (
     <div className="space-y-6">
+      <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
       <DocenteSectionHeader
         title="Permisos de asistencia"
         subtitle={`${tituloCurso} · Solo aprobados · ${subtituloFiltro}`}
@@ -220,8 +261,11 @@ export function DocentePermisosPanel() {
       <div className="grid gap-4">
         {tarjetas.length ? (
           tarjetas.map((t) => (
-            <DocenteFeedCard
-              key={`${t.estudiante}-${t.permiso.fechaInicio}-${t.permiso.motivo}`}
+            <div
+              key={t.permiso.idPermiso}
+              {...propsReferencia(t.permiso.idPermiso)}
+            >
+              <DocenteFeedCard
               title={t.estudiante}
               subtitle={t.permiso.motivo}
               chips={[{ label: t.permiso.estado }]}
@@ -238,6 +282,7 @@ export function DocentePermisosPanel() {
                 </p>
               ) : null}
             </DocenteFeedCard>
+            </div>
           ))
         ) : (
           <p className="text-sm text-muted-foreground">

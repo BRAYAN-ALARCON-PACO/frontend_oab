@@ -38,6 +38,11 @@ export const notificacionMiaSchema = z.object({
     .catch(null),
 });
 
+export const marcarLeidaRespSchema = z.object({
+  idNotificacion: z.number().int().positive(),
+  esLeida: z.boolean(),
+});
+
 export const contadorNotificacionesSchema = z.object({
   noLeidas: z.number().int().nonnegative(),
 });
@@ -46,3 +51,4 @@ export const listaNotificacionesMiasSchema = z.array(notificacionMiaSchema);
 
 export type TipoNotificacion = z.infer<typeof tipoNotificacionSchema>;
 export type NotificacionMia = z.infer<typeof notificacionMiaSchema>;
+export type MarcarLeidaResp = z.infer<typeof marcarLeidaRespSchema>;

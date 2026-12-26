@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 
 import type { NombreRol } from "@/constants/roles";
 import { rutaDesdeNotificacion } from "@/features/notificacion/lib/ruta-notificacion";
-import { mensajeDesdeApi } from "@/lib/api-error";
+import { ApiClientError, mensajeDesdeApi } from "@/lib/api-error";
 import type { NotificacionMia } from "@/schemas/notificacion.schema";
 import { notificacionService } from "@/services/notificacion.service";
 
@@ -16,6 +16,12 @@ export type ContextoActivarNotificacion = {
   revertirLeidaOptimista: (idNotificacion: number) => void;
   onCerrarPanel?: () => void;
 };
+
+function esErrorRedOHttp(err: unknown): boolean {
+  if (err instanceof ApiClientError) return true;
+  if (err instanceof TypeError) return true;
+  return false;
+}
 
 export async function activarNotificacion(
   notificacion: NotificacionMia,
@@ -36,6 +42,7 @@ export async function activarNotificacion(
     try {
       await notificacionService.marcarLeida(notificacion.idNotificacion);
     } catch (err) {
+      if (!esErrorRedOHttp(err)) return;
       ctx.revertirLeidaOptimista(notificacion.idNotificacion);
       ctx.ajustarNoLeidas(1);
       void ctx.sincronizarContador();

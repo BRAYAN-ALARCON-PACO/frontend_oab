@@ -15,11 +15,35 @@ import {
   fetchAdminOrientacionPanel,
 } from "@/services/admin.service";
 import { useAdminStore } from "@/stores/admin.store";
+import {
+  AvisoReferenciaAusente,
+  avisoReferenciaAusenteVisible,
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
+
 const selectClass =
   "w-full rounded-lg border border-border bg-background px-2 py-1.5 text-sm text-foreground";
 
+type CitacionOrientacion = Awaited<
+  ReturnType<typeof fetchAdminOrientacionCitaciones>
+>["citaciones"][number];
+const getIdCitacion = (c: CitacionOrientacion) => c.idCitacion;
+
 export function AdminPsicologoCitacionesPanel() {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <AdminPsicologoCitacionesPanelInner />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function AdminPsicologoCitacionesPanelInner() {
+  const { ref, limpiar } = useReferenciaDestacada();
   const gestion = useAdminStore((s) => s.gestion);
+  const [listo, setListo] = useState(false);
   const hoy = new Date().toISOString().slice(0, 10);
   const [estudiantes, setEstudiantes] = useState<
     Array<{ idInscripcion: number; nombre: string; paralelo: string }>
@@ -37,6 +61,7 @@ export function AdminPsicologoCitacionesPanel() {
   });
 
   const cargar = useCallback(async () => {
+    setListo(false);
     try {
       const [panel, lista] = await Promise.all([
         fetchAdminOrientacionPanel(gestion ?? undefined),
@@ -52,6 +77,8 @@ export function AdminPsicologoCitacionesPanel() {
       setCitaciones(lista.citaciones);
     } catch (e) {
       toast.error(mensajeDesdeApi(e));
+    } finally {
+      setListo(true);
     }
   }, [gestion]);
 
@@ -66,6 +93,21 @@ export function AdminPsicologoCitacionesPanel() {
         c.objetivo.toLowerCase().includes(q),
     );
   }, [citaciones, busqueda]);
+
+  const cargado = listo;
+  useDestacarReferencia({
+    ref,
+    items: filtrados,
+    cargado,
+    getId: getIdCitacion,
+    limpiar,
+  });
+  const avisoAusente = avisoReferenciaAusenteVisible(
+    ref,
+    cargado,
+    citaciones,
+    getIdCitacion,
+  );
 
   const crear = async () => {
     const id = Number(idInscripcion);
@@ -89,6 +131,7 @@ export function AdminPsicologoCitacionesPanel() {
 
   return (
     <div className="space-y-6">
+      <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
       <DocenteSectionHeader
         title="Citaciones — 6.º secundaria"
         subtitle="Agenda citas con tutores para estudiantes de sexto en la gestión activa."
@@ -176,8 +219,8 @@ function ListaCitaciones({
   return (
     <div className="space-y-3">
       {filtrados.map((c) => (
+        <div key={c.idCitacion} {...propsReferencia(c.idCitacion)}>
         <DocenteFeedCard
-          key={c.idCitacion}
           title={c.nombreEstudiante}
           subtitle={`Paralelo ${c.paralelo} · ${c.estado}`}
           fecha={c.fechaCita}
@@ -191,6 +234,7 @@ function ListaCitaciones({
             {c.docenteCitador ? ` · canal docente: ${c.docenteCitador}` : ""}
           </p>
         </DocenteFeedCard>
+        </div>
       ))}
     </div>
   );

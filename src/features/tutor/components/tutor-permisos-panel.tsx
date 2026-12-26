@@ -18,8 +18,18 @@ import {
   imagenService,
   validarArchivoEvidencia,
 } from "@/services/imagen.service";
+import {
+  AvisoReferenciaAusente,
+  avisoReferenciaAusenteVisible,
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
 import { tutorService } from "@/services/tutor.service";
 import { cn } from "@/lib/utils";
+
+const getIdPermiso = (p: PermisoTutorEstudiante) => p.idPermiso;
 
 function etiquetaVinculacion(permiso: PermisoTutorEstudiante): string {
   if (permiso.vinculacion === "ESTUDIANTE") {
@@ -40,6 +50,15 @@ function varianteEstado(
 }
 
 export function TutorPermisosPanel({ idEstudiante }: { idEstudiante: number }) {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <TutorPermisosPanelInner idEstudiante={idEstudiante} />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function TutorPermisosPanelInner({ idEstudiante }: { idEstudiante: number }) {
+  const { ref, limpiar } = useReferenciaDestacada();
   const [items, setItems] = useState<PermisoTutorEstudiante[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -154,6 +173,21 @@ export function TutorPermisosPanel({ idEstudiante }: { idEstudiante: number }) {
     }
   };
 
+  const cargado = !loading && error == null;
+  useDestacarReferencia({
+    ref,
+    items,
+    cargado,
+    getId: getIdPermiso,
+    limpiar,
+  });
+  const avisoAusente = avisoReferenciaAusenteVisible(
+    ref,
+    cargado,
+    items,
+    getIdPermiso,
+  );
+
   if (loading && !items.length) {
     return (
       <div className="space-y-3" aria-busy="true">
@@ -173,6 +207,7 @@ export function TutorPermisosPanel({ idEstudiante }: { idEstudiante: number }) {
 
   return (
     <div className="space-y-4">
+      <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
       <Button type="button" onClick={() => setModalAbierto(true)}>
         Solicitar permiso
       </Button>
@@ -186,7 +221,7 @@ export function TutorPermisosPanel({ idEstudiante }: { idEstudiante: number }) {
       ) : (
         <ul className="space-y-3">
           {items.map((permiso) => (
-            <li key={permiso.idPermiso}>
+            <li key={permiso.idPermiso} {...propsReferencia(permiso.idPermiso)}>
               <Card
                 className={cn(
                   permiso.vinculacion === "ESTUDIANTE" &&

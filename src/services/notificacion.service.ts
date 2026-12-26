@@ -1,7 +1,9 @@
 import { API_ROUTES } from "@/constants/api";
 import {
   contadorNotificacionesSchema,
+  marcarLeidaRespSchema,
   notificacionMiaSchema,
+  type MarcarLeidaResp,
   type NotificacionMia,
   type TipoNotificacion,
 } from "@/schemas/notificacion.schema";
@@ -57,12 +59,19 @@ export const notificacionService = {
     return this.listarMias(opciones);
   },
 
-  async marcarLeida(id: number): Promise<NotificacionMia> {
+  async marcarLeida(id: number): Promise<MarcarLeidaResp> {
     const { data } = await api.patch<unknown>(
       API_ROUTES.notificacion.marcarLeida(id),
       {},
     );
-    return notificacionMiaSchema.parse(data);
+    const parsed = marcarLeidaRespSchema.safeParse(data);
+    if (parsed.success) {
+      return parsed.data;
+    }
+    if (process.env.NODE_ENV !== "production") {
+      console.warn("[notificaciones] respuesta marcarLeida no esperada", parsed.error.flatten());
+    }
+    return { idNotificacion: id, esLeida: true };
   },
 
   async leerTodas(): Promise<{ actualizadas: number }> {

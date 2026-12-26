@@ -20,15 +20,35 @@ import { useDocenteStore } from "@/stores/docente.store";
 import type { z } from "zod";
 import toast from "react-hot-toast";
 
+import {
+  AvisoReferenciaAusente,
+  avisoReferenciaAusenteVisible,
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
+
 type AlertaItem = z.infer<typeof docenteAlertasMateriaSchema>["items"][number];
+const getIdAlerta = (a: AlertaItem) => a.idAlerta;
 
 export function DocenteAlertasPanel() {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <DocenteAlertasPanelInner />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function DocenteAlertasPanelInner() {
+  const { ref, limpiar } = useReferenciaDestacada();
   const gestion = useDocenteStore((s) => s.gestion);
   const curso = useDocenteStore((s) => s.curso);
   const [idMateria, setIdMateria] = useState<number | null>(
     useDocenteStore.getState().idMateria,
   );
   const [items, setItems] = useState<AlertaItem[]>([]);
+  const [listo, setListo] = useState(false);
   const [idInscripcion, setIdInscripcion] = useState<number | null>(null);
   const [form, setForm] = useState({
     motivo: "",
@@ -51,6 +71,7 @@ export function DocenteAlertasPanel() {
 
   const cargar = useCallback(async () => {
     if (idMateria == null) return;
+    setListo(false);
     try {
       const data = await fetchAlertasMateriaDocente(idMateria, {
         gestion: gestion ?? undefined,
@@ -60,10 +81,27 @@ export function DocenteAlertasPanel() {
       setItems(data.items);
     } catch (e) {
       toast.error(mensajeDesdeApi(e));
+    } finally {
+      setListo(true);
     }
   }, [curso, gestion, idMateria]);
 
   useCargarDatos(cargar, [cargar]);
+
+  const cargado = listo && idMateria != null;
+  useDestacarReferencia({
+    ref,
+    items,
+    cargado,
+    getId: getIdAlerta,
+    limpiar,
+  });
+  const avisoAusente = avisoReferenciaAusenteVisible(
+    ref,
+    cargado,
+    items,
+    getIdAlerta,
+  );
 
   const crear = async () => {
     if (idInscripcion == null) {
@@ -88,6 +126,7 @@ export function DocenteAlertasPanel() {
 
   return (
     <div className="space-y-6">
+      <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
       <DocenteSectionHeader title="Alertas" subtitle="Seguimiento académico activo" />
       <DocenteMateriaSelect value={idMateria} onChange={setIdMateria} />
       <div className="glass-card space-y-4 rounded-2xl border p-4">
@@ -136,18 +175,19 @@ export function DocenteAlertasPanel() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {items.map((a) => (
-          <DocenteFeedCard
-            key={a.idAlerta}
-            title={nombrePorInscripcion.get(a.idInscripcion) ?? `Inscripción ${a.idInscripcion}`}
-            subtitle={a.motivo}
-            fecha={a.fecha}
-            chips={[
-              {
-                label: `Nivel ${a.nivel}`,
-                variant: a.nivel >= 3 ? "warn" : "default",
-              },
-            ]}
-          />
+          <div key={a.idAlerta} {...propsReferencia(a.idAlerta)}>
+            <DocenteFeedCard
+              title={nombrePorInscripcion.get(a.idInscripcion) ?? `Inscripción ${a.idInscripcion}`}
+              subtitle={a.motivo}
+              fecha={a.fecha}
+              chips={[
+                {
+                  label: `Nivel ${a.nivel}`,
+                  variant: a.nivel >= 3 ? "warn" : "default",
+                },
+              ]}
+            />
+          </div>
         ))}
         {!items.length ? (
           <p className="text-sm text-muted-foreground">Sin alertas activas.</p>

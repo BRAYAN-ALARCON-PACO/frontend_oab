@@ -16,6 +16,14 @@ import { mensajeDesdeApi } from "@/lib/api-error";
 import { urlBackendArchivo } from "@/lib/url-backend-archivo";
 import { api } from "@/services/api";
 import { cn } from "@/lib/utils";
+import {
+  AvisoReferenciaAusente,
+  avisoReferenciaAusenteVisible,
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
 
 type PermisoRow = {
   idPermiso: number;
@@ -48,8 +56,20 @@ function labelEstado(estado: string) {
   }
 }
 
+const getIdPermiso = (p: PermisoRow) => p.idPermiso;
+
 export function AdminPermisosPanel() {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <AdminPermisosPanelInner />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function AdminPermisosPanelInner() {
+  const { ref, limpiar } = useReferenciaDestacada();
   const [items, setItems] = useState<PermisoRow[]>([]);
+  const [listo, setListo] = useState(false);
   const [filtro, setFiltro] = useState<"todos" | "PENDIENTE">("PENDIENTE");
   const [busqueda, setBusqueda] = useState("");
   const [rechazar, setRechazar] = useState<PermisoRow | null>(null);
@@ -57,11 +77,14 @@ export function AdminPermisosPanel() {
   const [procesando, setProcesando] = useState(false);
 
   const cargar = useCallback(async () => {
+    setListo(false);
     try {
       const { data } = await api.get<PermisoRow[]>(API_ROUTES.permiso.list);
       setItems(data);
     } catch (e) {
       toast.error(mensajeDesdeApi(e));
+    } finally {
+      setListo(true);
     }
   }, []);
 
@@ -85,6 +108,21 @@ export function AdminPermisosPanel() {
   }, [busqueda, filtro, items]);
 
   const pendientes = items.filter((p) => p.estado === "PENDIENTE").length;
+
+  const cargado = listo;
+  useDestacarReferencia({
+    ref,
+    items: filtrados,
+    cargado,
+    getId: getIdPermiso,
+    limpiar,
+  });
+  const avisoAusente = avisoReferenciaAusenteVisible(
+    ref,
+    cargado,
+    items,
+    getIdPermiso,
+  );
 
   const aprobar = async (p: PermisoRow) => {
     setProcesando(true);
@@ -125,6 +163,7 @@ export function AdminPermisosPanel() {
 
   return (
     <div className="space-y-8">
+      <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
       <SectionHeader
         eyebrow="Dirección y secretaría"
         title="Permisos de asistencia"
@@ -178,6 +217,7 @@ export function AdminPermisosPanel() {
             return (
               <Card
                 key={p.idPermiso}
+                {...propsReferencia(p.idPermiso)}
                 className={cn(
                   "overflow-hidden border-border/80 bg-card/90 backdrop-blur-sm",
                   p.estado === "PENDIENTE" &&

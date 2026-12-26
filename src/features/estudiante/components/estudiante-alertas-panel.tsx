@@ -5,6 +5,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  AvisoReferenciaAusente,
+  avisoReferenciaAusenteVisible,
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
 import type { AlertaEstudianteItem } from "@/schemas/estudiante-alertas.schema";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import { estudianteService } from "@/services/estudiante.service";
@@ -16,7 +24,18 @@ function varianteNivel(nivel: number): "warning" | "muted" | "default" {
   return "muted";
 }
 
+const getIdAlerta = (a: AlertaEstudianteItem) => a.idAlerta;
+
 export function EstudianteAlertasPanel() {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <EstudianteAlertasPanelInner />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function EstudianteAlertasPanelInner() {
+  const { ref, limpiar } = useReferenciaDestacada();
   const [items, setItems] = useState<AlertaEstudianteItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +66,21 @@ export function EstudianteAlertasPanel() {
     return ordenadas.filter((a) => a.estado);
   }, [items, soloActivas]);
 
+  const cargado = !loading && error == null;
+  useDestacarReferencia({
+    ref,
+    items: visibles,
+    cargado,
+    getId: getIdAlerta,
+    limpiar,
+  });
+  const avisoAusente = avisoReferenciaAusenteVisible(
+    ref,
+    cargado,
+    visibles,
+    getIdAlerta,
+  );
+
   if (loading) {
     return (
       <div className="space-y-3" aria-busy="true">
@@ -69,6 +103,7 @@ export function EstudianteAlertasPanel() {
 
   return (
     <div className="space-y-4">
+      <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
       <label className="flex cursor-pointer items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -88,6 +123,7 @@ export function EstudianteAlertasPanel() {
           {visibles.map((alerta) => (
             <li
               key={alerta.idAlerta}
+              {...propsReferencia(alerta.idAlerta)}
               className={cn(
                 "rounded-xl border border-border/70 bg-card/60 p-4 transition-colors hover:border-celeste-400/30",
                 !alerta.estado && "opacity-70",

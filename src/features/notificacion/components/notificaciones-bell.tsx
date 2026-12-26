@@ -28,7 +28,14 @@ import { useAuthStore } from "@/stores/auth.store";
 import { useNotificacionStore } from "@/stores/notificacion.store";
 import { cn } from "@/lib/utils";
 
-const INTERVALO_MS = 45_000;
+const INTERVALO_BASE_MS = 45_000;
+const INTERVALO_JITTER_MS = 10_000;
+
+function intervaloContadorMs(): number {
+  const jitter =
+    (Math.random() * 2 - 1) * INTERVALO_JITTER_MS;
+  return Math.max(5_000, INTERVALO_BASE_MS + jitter);
+}
 
 type FiltroBell = "todas" | "no-leidas";
 
@@ -61,17 +68,27 @@ export function NotificacionesBell() {
 
   useEffect(() => {
     cargarContador();
-    const id = window.setInterval(() => {
-      if (document.hidden) return;
-      cargarContador();
-    }, INTERVALO_MS);
+    let timeoutId = 0;
+    let cancelado = false;
+
+    const programar = () => {
+      timeoutId = window.setTimeout(() => {
+        if (cancelado) return;
+        if (!document.hidden) {
+          cargarContador();
+        }
+        programar();
+      }, intervaloContadorMs());
+    };
+    programar();
 
     const onVisibilidad = () => {
       if (!document.hidden) cargarContador();
     };
     document.addEventListener("visibilitychange", onVisibilidad);
     return () => {
-      window.clearInterval(id);
+      cancelado = true;
+      window.clearTimeout(timeoutId);
       document.removeEventListener("visibilitychange", onVisibilidad);
     };
   }, [cargarContador]);

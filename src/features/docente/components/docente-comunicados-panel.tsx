@@ -16,10 +16,32 @@ import {
 import { useAuthStore } from "@/stores/auth.store";
 import toast from "react-hot-toast";
 
+import {
+  AvisoReferenciaAusente,
+  avisoReferenciaAusenteVisible,
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
+
+type ComunicadoItem = Awaited<ReturnType<typeof fetchComunicadosDocente>>[number];
+const getIdComunicado = (c: ComunicadoItem) => c.idComunicado;
+
 export function DocenteComunicadosPanel() {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <DocenteComunicadosPanelInner />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function DocenteComunicadosPanelInner() {
+  const { ref, limpiar } = useReferenciaDestacada();
   const usuario = useAuthStore((s) => s.usuario);
   const asignaciones = useAsignacionesDocente();
-  const [items, setItems] = useState<Awaited<ReturnType<typeof fetchComunicadosDocente>>>([]);
+  const [items, setItems] = useState<ComunicadoItem[]>([]);
+  const [listo, setListo] = useState(false);
   const [asignacionKey, setAsignacionKey] = useState("");
   const [form, setForm] = useState({
     titulo: "",
@@ -50,14 +72,32 @@ export function DocenteComunicadosPanel() {
 
   const cargar = useCallback(async () => {
     if (!usuario) return;
+    setListo(false);
     try {
       setItems(await fetchComunicadosDocente(usuario.idUsuario));
     } catch (e) {
       toast.error(mensajeDesdeApi(e));
+    } finally {
+      setListo(true);
     }
   }, [usuario]);
 
   useCargarDatos(cargar, [cargar]);
+
+  const cargado = listo && usuario != null;
+  useDestacarReferencia({
+    ref,
+    items,
+    cargado,
+    getId: getIdComunicado,
+    limpiar,
+  });
+  const avisoAusente = avisoReferenciaAusenteVisible(
+    ref,
+    cargado,
+    items,
+    getIdComunicado,
+  );
 
   const crear = async () => {
     if (!asignacion) {
@@ -82,6 +122,7 @@ export function DocenteComunicadosPanel() {
 
   return (
     <div className="space-y-6">
+      <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
       <DocenteSectionHeader title="Comunicados" subtitle="Avisos a familias" />
       <div className="glass-card space-y-4 rounded-2xl border p-4">
         <p className="text-sm font-medium">Nuevo comunicado</p>
@@ -146,14 +187,15 @@ export function DocenteComunicadosPanel() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {items.map((c) => (
-          <DocenteFeedCard
-            key={c.idComunicado}
-            title={c.titulo}
-            fecha={c.fechaEvento}
-            chips={[{ label: c.horaEvento?.slice(0, 5) ?? "Evento" }]}
-          >
-            {c.descripcion}
-          </DocenteFeedCard>
+          <div key={c.idComunicado} {...propsReferencia(c.idComunicado)}>
+            <DocenteFeedCard
+              title={c.titulo}
+              fecha={c.fechaEvento}
+              chips={[{ label: c.horaEvento?.slice(0, 5) ?? "Evento" }]}
+            >
+              {c.descripcion}
+            </DocenteFeedCard>
+          </div>
         ))}
         {!items.length ? (
           <p className="text-sm text-muted-foreground">Sin comunicados.</p>

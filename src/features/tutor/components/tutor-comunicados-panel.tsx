@@ -9,9 +9,29 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { nombreDocenteCorto } from "@/features/tutor/lib/horario-display";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import type { ComunicadosTutor } from "@/schemas/tutor-comunicados.schema";
+import {
+  AvisoReferenciaAusente,
+  avisoReferenciaAusenteVisible,
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
 import { tutorService } from "@/services/tutor.service";
 
+type ItemComunicado = ComunicadosTutor["items"][number];
+const getIdComunicado = (item: ItemComunicado) => item.idComunicado;
+
 export function TutorComunicadosPanel({ idEstudiante }: { idEstudiante: number }) {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <TutorComunicadosPanelInner idEstudiante={idEstudiante} />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function TutorComunicadosPanelInner({ idEstudiante }: { idEstudiante: number }) {
+  const { ref, limpiar } = useReferenciaDestacada();
   const [data, setData] = useState<ComunicadosTutor | null>(null);
   const [idMateria, setIdMateria] = useState("");
   const [busqueda, setBusqueda] = useState("");
@@ -52,6 +72,22 @@ export function TutorComunicadosPanel({ idEstudiante }: { idEstudiante: number }
     );
   }, [data?.items, busqueda]);
 
+  const todosCargados = data?.items ?? [];
+  const cargado = !loading && error == null && data != null;
+  useDestacarReferencia({
+    ref,
+    items,
+    cargado,
+    getId: getIdComunicado,
+    limpiar,
+  });
+  const avisoAusente = avisoReferenciaAusenteVisible(
+    ref,
+    cargado,
+    todosCargados,
+    getIdComunicado,
+  );
+
   if (loading && !data) {
     return (
       <div className="space-y-3" aria-busy="true">
@@ -71,6 +107,7 @@ export function TutorComunicadosPanel({ idEstudiante }: { idEstudiante: number }
 
   return (
     <div className="space-y-4">
+      <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
       <div className="flex flex-wrap gap-4">
         <div className="min-w-[180px] flex-1 space-y-1.5">
           <Label htmlFor="busqueda-comunicado">Buscar</Label>
@@ -108,7 +145,7 @@ export function TutorComunicadosPanel({ idEstudiante }: { idEstudiante: number }
       ) : (
         <ul className="space-y-3">
           {items.map((item) => (
-            <li key={item.idComunicado}>
+            <li key={item.idComunicado} {...propsReferencia(item.idComunicado)}>
               <Card>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base">{item.titulo}</CardTitle>
