@@ -2,7 +2,8 @@
 
 export const instant = false;
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 
 import { SectionHeader } from "@/components/shared/SectionHeader";
@@ -56,13 +57,14 @@ export function ConsejoAdminPanel() {
     }
   }, [gestion]);
 
-  useEffect(() => {
-    void cargar().catch((e) => toast.error(mensajeDesdeApi(e)));
-  }, []);
+  useCargarDatos(
+    () => {
+      void cargar().catch((e) => toast.error(mensajeDesdeApi(e)));
+    },
+    [cargar],
+  );
 
-  useEffect(() => {
-    void cargarTrimestres();
-  }, [cargarTrimestres]);
+  useCargarDatos(cargarTrimestres, [cargarTrimestres]);
 
   const mapaTrimestre = new Map(
     trimestres.map((t) => [t.idTrimestre, t.numero]),

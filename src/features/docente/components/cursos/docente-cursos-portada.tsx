@@ -1,5 +1,6 @@
 "use client";
 
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { Button } from "@/components/ui/button";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
 import {
@@ -10,7 +11,7 @@ import { fetchDocenteContexto } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { ClipboardList, UserCheck } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
 type Fila = {
@@ -61,9 +62,7 @@ export function DocenteCursosPortada() {
     }
   }, [gestion]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const trimPorNumero = useMemo(() => {
     const map = new Map<number, number>();

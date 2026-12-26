@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
+import { useCallback, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -108,9 +109,7 @@ export function DocentePermisosPanel() {
     }
   }, [curso, fecha, desde, gestion, hasta, modo]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const tarjetas = useMemo(() => {
     const out: {

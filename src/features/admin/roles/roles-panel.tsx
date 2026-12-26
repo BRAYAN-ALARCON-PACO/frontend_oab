@@ -2,7 +2,8 @@
 
 import type React from "react";
 import { Pencil, Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
@@ -51,12 +52,7 @@ export function RolesPanel() {
     }
   }, []);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void cargar();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const abrirEditar = (rol: Rol) => {
     setEditando(rol);

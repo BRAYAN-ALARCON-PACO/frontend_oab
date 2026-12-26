@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
+import { useCallback, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,11 +40,13 @@ export function DocenteComunicadosPanel() {
   }, [asignacionKey, asignaciones]);
 
   useEffect(() => {
-    if (!asignacionKey && asignaciones[0]) {
-      const a = asignaciones[0];
-      setAsignacionKey(`${a.idGrado}:${a.idParalelo}:${a.idMateria}`);
-    }
+    if (asignacionKey || !asignaciones[0]) return;
+    const a = asignaciones[0];
+    const key = `${a.idGrado}:${a.idParalelo}:${a.idMateria}`;
+    const timer = window.setTimeout(() => setAsignacionKey(key), 0);
+    return () => window.clearTimeout(timer);
   }, [asignacionKey, asignaciones]);
+
 
   const cargar = useCallback(async () => {
     if (!usuario) return;
@@ -54,9 +57,7 @@ export function DocenteComunicadosPanel() {
     }
   }, [usuario]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const crear = async () => {
     if (!asignacion) {

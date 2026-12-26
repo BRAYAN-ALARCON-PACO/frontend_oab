@@ -8,7 +8,8 @@ import {
   Clock3,
   Filter,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
@@ -268,9 +269,7 @@ export function AdminOrientacionPanel() {
     }
   }, [gestion]);
 
-  useEffect(() => {
-    void recargar();
-  }, [recargar]);
+  useCargarDatos(recargar, [recargar]);
 
   const estudiantesFiltrados = useMemo(() => {
     if (!panel) return [];

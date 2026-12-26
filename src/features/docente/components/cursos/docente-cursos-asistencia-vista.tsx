@@ -1,5 +1,6 @@
 "use client";
 
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DocenteEstadoAsistenciaChip } from "@/features/docente/components/cursos/docente-estado-asistencia-chip";
@@ -16,7 +17,7 @@ import {
 import { useDocenteStore } from "@/stores/docente.store";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
 const ACCIONES_DOCENTE: EstadoAsistenciaDocente[] = [
@@ -62,9 +63,7 @@ export function DocenteCursosAsistenciaVista({
     }
   }, [fecha, gestion, idGrado, idParalelo, idMateria]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const filtrados = useMemo(() => {
     if (!data) return [];

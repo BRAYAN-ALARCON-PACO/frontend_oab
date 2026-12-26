@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
+import { useCallback, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,11 +61,9 @@ export function DocenteAlertasPanel() {
     } catch (e) {
       toast.error(mensajeDesdeApi(e));
     }
-  }, [curso?.idGrado, curso?.idParalelo, gestion, idMateria]);
+  }, [curso, gestion, idMateria]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const crear = async () => {
     if (idInscripcion == null) {

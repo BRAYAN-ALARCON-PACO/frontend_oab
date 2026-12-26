@@ -405,11 +405,15 @@ export const API_ROUTES = {
       limit?: number;
       soloNoLeidas?: boolean;
       tipo?: string;
+      antesDeId?: number;
     }) => {
       const q = new URLSearchParams();
       if (params?.limit != null) q.set("limit", String(params.limit));
       if (params?.soloNoLeidas) q.set("soloNoLeidas", "true");
       if (params?.tipo) q.set("tipo", params.tipo);
+      if (params?.antesDeId != null) {
+        q.set("antesDeId", String(params.antesDeId));
+      }
       const qs = q.toString();
       return qs ? `/notificacion/mias?${qs}` : "/notificacion/mias";
     },

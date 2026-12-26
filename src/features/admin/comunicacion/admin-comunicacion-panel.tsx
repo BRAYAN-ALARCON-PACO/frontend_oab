@@ -4,6 +4,7 @@ import { ImagePlus, Sparkles } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 
 import { SectionHeader } from "@/components/shared/SectionHeader";
@@ -63,17 +64,17 @@ export function AdminComunicacionPanel() {
     }
   }, []);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   useEffect(() => {
-    if (idNivel != null) {
+    if (idNivel == null) return;
+    const timer = window.setTimeout(() => {
       setForm((f) => ({
         ...f,
         idsNivel: f.idsNivel.length ? f.idsNivel : [idNivel],
       }));
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [idNivel]);
 
   const onArchivo = async (file: File | null) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { Button } from "@/components/ui/button";
 import {
   ChartContainer,
@@ -17,7 +18,7 @@ import { useDocenteStore } from "@/stores/docente.store";
 import { cn } from "@/lib/utils";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import toast from "react-hot-toast";
 
@@ -56,9 +57,7 @@ export function DocenteCursosBoletinVista({
     }
   }, [gestion, idGrado, idParalelo, idMateria]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const chartData = useMemo(
     () =>

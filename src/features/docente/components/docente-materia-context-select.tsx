@@ -1,9 +1,10 @@
 "use client";
 
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { fetchDocenteContexto } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
 export type MateriaDocenteOpcion = {
@@ -34,9 +35,7 @@ export function useMateriasDocenteContexto() {
     }
   }, [gestion]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   return materias;
 }

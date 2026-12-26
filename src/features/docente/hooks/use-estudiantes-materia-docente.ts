@@ -1,9 +1,10 @@
 "use client";
 
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import { fetchEstudiantesMateriaDocente } from "@/services/docente.service";
 import type { DocenteEstudiantesMateria } from "@/schemas/docente-panel.schema";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 export function useEstudiantesMateriaDocente(
   idMateria: number | null,
@@ -34,11 +35,9 @@ export function useEstudiantesMateriaDocente(
     } finally {
       setLoading(false);
     }
-  }, [curso?.idGrado, curso?.idParalelo, gestion, idMateria]);
+  }, [curso, gestion, idMateria]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   return { estudiantes: data?.estudiantes ?? [], loading, error, recargar: cargar };
 }

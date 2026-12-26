@@ -1,5 +1,6 @@
 "use client";
 
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import {
   Accordion,
   AccordionContent,
@@ -29,7 +30,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { useDocenteStore } from "@/stores/docente.store";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 
 export function DocenteCursosTrimestreVista({
@@ -123,9 +124,7 @@ export function DocenteCursosTrimestreVista({
     }
   }, [gestion, idGrado, idParalelo, idMateria, idTrimestre]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const titulo = useMemo(() => {
     if (!libreta) return "Libreta trimestral";

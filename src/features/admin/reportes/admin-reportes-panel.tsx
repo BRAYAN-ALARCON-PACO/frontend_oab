@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
@@ -73,7 +74,7 @@ export function AdminReportesPanel({ vista }: { vista?: string }) {
     }
   }, [g]);
 
-  useEffect(() => {
+  useCargarDatos(() => {
     if (vista === "indicadores") return;
     void cargarRiesgo();
     void cargarAsistencia();

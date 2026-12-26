@@ -28,14 +28,6 @@ export const contadorNotificacionesSchema = z.object({
   noLeidas: z.number().int().nonnegative(),
 });
 
-export const listaNotificacionesPaginadaSchema = z.object({
-  items: z.array(notificacionMiaSchema),
-  total: z.number().int().nonnegative(),
-  page: z.number().int().positive(),
-  limit: z.number().int().positive(),
-  noLeidas: z.number().int().nonnegative(),
-});
-
 export const listaNotificacionesMiasSchema = z.array(notificacionMiaSchema);
 
 export type TipoNotificacion = z.infer<typeof tipoNotificacionSchema>;

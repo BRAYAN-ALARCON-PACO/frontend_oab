@@ -2,7 +2,6 @@ import { API_ROUTES } from "@/constants/api";
 import {
   contadorNotificacionesSchema,
   listaNotificacionesMiasSchema,
-  listaNotificacionesPaginadaSchema,
   notificacionMiaSchema,
   type NotificacionMia,
   type TipoNotificacion,
@@ -13,16 +12,13 @@ type ListarOpciones = {
   limit?: number;
   tipo?: TipoNotificacion;
   soloNoLeidas?: boolean;
+  antesDeId?: number;
 };
 
 function parsearLista(data: unknown): NotificacionMia[] {
-  const comoArray = listaNotificacionesMiasSchema.safeParse(data);
-  if (comoArray.success) {
-    return comoArray.data;
-  }
-  const paginada = listaNotificacionesPaginadaSchema.safeParse(data);
-  if (paginada.success) {
-    return paginada.data.items;
+  const parsed = listaNotificacionesMiasSchema.safeParse(data);
+  if (parsed.success) {
+    return parsed.data;
   }
   return [];
 }
@@ -39,9 +35,16 @@ export const notificacionService = {
         limit: opciones.limit,
         tipo: opciones.tipo,
         soloNoLeidas: opciones.soloNoLeidas,
+        antesDeId: opciones.antesDeId,
       }),
     );
     return parsearLista(data);
+  },
+
+  async listarMas(
+    opciones: ListarOpciones & { antesDeId: number },
+  ): Promise<NotificacionMia[]> {
+    return this.listarMias(opciones);
   },
 
   async marcarLeida(id: number): Promise<NotificacionMia> {

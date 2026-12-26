@@ -60,12 +60,13 @@ export function AdminContextoBar() {
   }, [gestion]);
 
   useEffect(() => {
-    if (idNivel != null && ctx) {
-      const n = ctx.niveles.find((x) => x.idNivel === idNivel);
-      if (n) {
-        setTipoNivel(tipoDeNivelNombre(n.nombre));
-      }
-    }
+    if (idNivel == null || !ctx) return;
+    const n = ctx.niveles.find((x) => x.idNivel === idNivel);
+    if (!n) return;
+    const timer = window.setTimeout(() => {
+      setTipoNivel(tipoDeNivelNombre(n.nombre));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [idNivel, ctx]);
 
   const gestiones = ctx?.gestionesDisponibles ?? [];

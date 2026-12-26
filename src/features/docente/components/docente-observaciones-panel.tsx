@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
+import { useCallback, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,9 +52,7 @@ export function DocenteObservacionesPanel() {
     }
   }, [usuario]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const filtrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();

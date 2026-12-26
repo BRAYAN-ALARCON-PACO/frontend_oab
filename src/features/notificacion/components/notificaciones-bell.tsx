@@ -5,7 +5,8 @@ export const instant = false;
 import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import toast from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -50,6 +51,7 @@ export function NotificacionesBell() {
   const [items, setItems] = useState<NotificacionMia[]>([]);
   const [cargandoLista, setCargandoLista] = useState(false);
   const [errorLista, setErrorLista] = useState<string | null>(null);
+  const noLeidasAnteriorRef = useRef(noLeidas);
 
   const etiquetaContador =
     noLeidas === 0
@@ -100,6 +102,21 @@ export function NotificacionesBell() {
     return () => window.clearTimeout(timer);
   }, [abierto, cargarLista]);
 
+  useEffect(() => {
+    if (!abierto) {
+      noLeidasAnteriorRef.current = noLeidas;
+      return;
+    }
+    if (noLeidas > noLeidasAnteriorRef.current) {
+      const timer = window.setTimeout(() => {
+        void cargarLista();
+      }, 0);
+      noLeidasAnteriorRef.current = noLeidas;
+      return () => window.clearTimeout(timer);
+    }
+    noLeidasAnteriorRef.current = noLeidas;
+  }, [abierto, noLeidas, cargarLista]);
+
   const marcarTodas = async () => {
     try {
       const { actualizadas } = await notificacionService.leerTodas();
@@ -109,8 +126,8 @@ export function NotificacionesBell() {
         void sincronizarContador();
       }
       setItems((prev) => prev.map((n) => ({ ...n, esLeida: true })));
-    } catch {
-      /* toast opcional */
+    } catch (err) {
+      toast.error(mensajeDesdeApi(err));
     }
   };
 

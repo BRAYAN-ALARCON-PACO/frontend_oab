@@ -1,7 +1,8 @@
 "use client";
 
 import { KeyRound, Pencil, Plus } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 
 import { ResetPasswordModal } from "@/features/admin/usuarios/reset-password-modal";
@@ -60,12 +61,7 @@ export function UsuariosPanel() {
     }
   }, []);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void cargar();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const filtrados = useMemo(() => {
     return usuarios.filter((u) => {

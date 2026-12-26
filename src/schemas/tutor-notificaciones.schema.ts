@@ -1,7 +1,6 @@
 export {
   tipoNotificacionSchema,
   notificacionMiaSchema,
-  listaNotificacionesPaginadaSchema,
   listaNotificacionesMiasSchema,
   type TipoNotificacion as TipoNotificacionTutor,
   type NotificacionMia,

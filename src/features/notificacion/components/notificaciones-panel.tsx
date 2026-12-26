@@ -46,18 +46,23 @@ export function NotificacionesPanel() {
   const [tipo, setTipo] = useState<"" | TipoNotificacion>("");
   const [soloNoLeidas, setSoloNoLeidas] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [cargandoMas, setCargandoMas] = useState(false);
+  const [hayMas, setHayMas] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const PAGE_SIZE = 50;
 
   const cargar = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const lista = await notificacionService.listarMias({
-        limit: 50,
+        limit: PAGE_SIZE,
         tipo: tipo || undefined,
         soloNoLeidas,
       });
       setItems(lista);
+      setHayMas(lista.length >= PAGE_SIZE);
     } catch (err) {
       setError(mensajeDesdeApi(err));
     } finally {
@@ -71,6 +76,27 @@ export function NotificacionesPanel() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, [cargar]);
+
+  const cargarMas = async () => {
+    const ultimo = items.at(-1);
+    if (!ultimo || cargandoMas) return;
+    setCargandoMas(true);
+    setError(null);
+    try {
+      const mas = await notificacionService.listarMas({
+        limit: PAGE_SIZE,
+        tipo: tipo || undefined,
+        soloNoLeidas,
+        antesDeId: ultimo.idNotificacion,
+      });
+      setItems((prev) => [...prev, ...mas]);
+      setHayMas(mas.length >= PAGE_SIZE);
+    } catch (err) {
+      setError(mensajeDesdeApi(err));
+    } finally {
+      setCargandoMas(false);
+    }
+  };
 
   const marcarTodas = async () => {
     try {
@@ -238,6 +264,19 @@ export function NotificacionesPanel() {
           })}
         </ul>
       )}
+
+      {hayMas && items.length > 0 ? (
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={cargandoMas}
+            onClick={() => void cargarMas()}
+          >
+            {cargandoMas ? "Cargando…" : "Cargar más"}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

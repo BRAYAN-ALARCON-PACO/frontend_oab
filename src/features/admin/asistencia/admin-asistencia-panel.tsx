@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 
 import { AdminCursoFiltros } from "@/features/admin/components/admin-curso-filtros";
@@ -76,9 +77,7 @@ export function AdminAsistenciaPanel() {
     }
   }, [fecha, gestion, idGrado, idParalelo]);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const filtrados = useMemo(() => {
     if (!data) return [];

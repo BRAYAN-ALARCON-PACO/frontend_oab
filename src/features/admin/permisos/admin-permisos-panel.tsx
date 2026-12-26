@@ -2,7 +2,8 @@
 
 import { ShieldCheck, ShieldX, Sparkles } from "lucide-react";
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 
 import { SectionHeader } from "@/components/shared/SectionHeader";
@@ -64,9 +65,7 @@ export function AdminPermisosPanel() {
     }
   }, []);
 
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  useCargarDatos(cargar, [cargar]);
 
   const filtrados = useMemo(() => {
     return items.filter((p) => {
