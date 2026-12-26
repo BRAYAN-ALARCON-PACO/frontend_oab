@@ -38,14 +38,19 @@ Config Next relevante: `cacheComponents`, `partialPrefetching`, `experimental.ag
 
 Constantes compartidas: **`src/constants/ports.ts`**.
 
-Archivo **`.env.local`** (ejemplo):
+Plantilla: **`.env.example`**. Copia a **`.env.local`**.
+
+**Navegador (`NEXT_PUBLIC_API_URL`):** en local suele bastar **`/api/v1`** (mismo origen; `next.config.ts` reescribe hacia Nest en `:3000`). Alternativa: URL absoluta `http://localhost:3000/api/v1` sin pasar por el rewrite.
+
+**Servidor Next (`API_INTERNAL_URL` / `BACKEND_INTERNAL_URL`):** aceptan indistintamente origen o URL con path (`http://localhost:3000`, `http://localhost:3000/`, `http://localhost:3000/api/v1`, `http://localhost:3000/api/v1/`). La normalización vive en `src/lib/normalizar-origen-backend.ts` (rewrite + `getApiBaseUrlServer` → siempre `ORIGEN + /api/v1`).
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1
 NEXT_PUBLIC_APP_URL=http://localhost:3001
+# NEXT_PUBLIC_API_URL=/api/v1
+# API_INTERNAL_URL=http://localhost:3000
 ```
 
-Tipos: `src/types/env.d.ts` (`NEXT_PUBLIC_*`).
+Tipos: `src/types/env.d.ts` (`NEXT_PUBLIC_*`, `API_INTERNAL_URL`, `BACKEND_INTERNAL_URL`).
 
 ### Comandos
 

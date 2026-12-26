@@ -2,6 +2,7 @@ import toast from "react-hot-toast";
 
 import { BFF_AUTH_ROUTES } from "@/constants/api";
 import { getApiBaseUrlClient } from "@/lib/api-url";
+import { unirBaseApiPath } from "@/lib/normalizar-origen-backend";
 import { MENSAJE_CAMBIO_PASSWORD_OBLIGATORIO } from "@/constants/auth";
 import { RUTAS_AUTH } from "@/lib/auth-routing";
 import {
@@ -64,7 +65,7 @@ function headersJson(json = true): HeadersInit {
 async function peticionSinInterceptores<T>(
   config: PeticionConfig,
 ): Promise<{ data: T }> {
-  const url = `${getApiBaseUrlClient()}${config.path}`;
+  const url = unirBaseApiPath(getApiBaseUrlClient(), config.path);
   const response = await fetch(url, {
     method: config.method,
     headers: headersJson(!config.formData),

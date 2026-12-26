@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
-const backendInternal =
-  process.env.API_INTERNAL_URL ??
-  process.env.BACKEND_INTERNAL_URL ??
-  "http://localhost:3000";
+import { normalizarOrigenBackend } from "./src/lib/normalizar-origen-backend";
+
+const backendOrigen = normalizarOrigenBackend(
+  process.env.API_INTERNAL_URL ?? process.env.BACKEND_INTERNAL_URL,
+);
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -13,11 +14,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   async rewrites() {
-    const origin = backendInternal.replace(/\/$/, "");
     return [
       {
         source: "/api/v1/:path*",
-        destination: `${origin}/api/v1/:path*`,
+        destination: `${backendOrigen}/api/v1/:path*`,
       },
     ];
   },
