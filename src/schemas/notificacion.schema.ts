@@ -13,11 +13,14 @@ export const tipoNotificacionSchema = z.enum([
   "INFORME",
 ]);
 
+/** Fecha de la notificación: `YYYY-MM-DD` hoy; también tolera ISO con hora. */
+export const fechaNotificacionSchema = z.coerce.string();
+
 export const notificacionMiaSchema = z.object({
   idNotificacion: z.number().int().positive(),
   tipo: tipoNotificacionSchema,
   titulo: z.string(),
-  fecha: z.coerce.string(),
+  fecha: fechaNotificacionSchema,
   mensaje: z.string(),
   esLeida: z.boolean().optional(),
   idReferencia: z.number().int().nullable().optional(),

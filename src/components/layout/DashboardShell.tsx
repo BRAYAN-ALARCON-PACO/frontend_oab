@@ -26,6 +26,7 @@ import { ROLES, type NombreRol } from "@/constants/roles";
 import { nombreCompleto } from "@/lib/usuario-display";
 import { cn } from "@/lib/utils";
 import { NotificacionesBell } from "@/features/notificacion/components/notificaciones-bell";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { DocenteContextoBar } from "@/features/docente/components/docente-contexto-bar";
 import { SECCIONES_DOCENTE } from "@/features/docente/lib/secciones";
 import { SelectorEstudiante } from "@/features/tutor/components/selector-estudiante";
@@ -104,6 +105,7 @@ export function DashboardShell({
   };
 
   return (
+    <TooltipProvider>
     <div className="min-h-screen bg-fondo lg:grid lg:grid-cols-[260px_1fr]">
       <aside className="flex flex-col border-r border-border/70 bg-card lg:sticky lg:top-0 lg:h-screen">
         <div className="flex items-center gap-2 border-b border-border/60 px-5 py-4">
@@ -158,6 +160,7 @@ export function DashboardShell({
         {children}
       </PanelMain>
     </div>
+    </TooltipProvider>
   );
 }
 

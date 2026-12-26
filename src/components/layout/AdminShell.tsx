@@ -21,6 +21,7 @@ import { SECCIONES_ADMIN } from "@/features/admin/lib/secciones";
 import { nombreCompleto } from "@/lib/usuario-display";
 import { cn } from "@/lib/utils";
 import { NotificacionesBell } from "@/features/notificacion/components/notificaciones-bell";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuthStore } from "@/stores/auth.store";
 
 type NavItem = {
@@ -57,6 +58,7 @@ export function AdminShell({
   };
 
   return (
+    <TooltipProvider>
     <div className="admin-panel isolate min-h-screen overflow-x-hidden bg-background text-foreground lg:grid lg:h-dvh lg:max-h-dvh lg:min-h-0 lg:overflow-hidden lg:grid-cols-[minmax(0,248px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,268px)_minmax(0,1fr)]">
       <aside className="relative z-20 hidden h-full min-h-0 flex-col overflow-hidden border-r border-white/15 bg-gradient-to-b from-[#0A1B3D] to-[#060F24] text-white shadow-[4px_0_28px_-6px_rgba(6,15,36,0.45)] lg:flex">
         <AdminSidebarNav
@@ -124,6 +126,7 @@ export function AdminShell({
         </SheetContent>
       </Sheet>
     </div>
+    </TooltipProvider>
   );
 }
 

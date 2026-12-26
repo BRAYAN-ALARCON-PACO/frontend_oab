@@ -2,28 +2,25 @@
 
 export const instant = false;
 
-import { Bell } from "lucide-react";
+import { Bell, CheckCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { normalizarNombreRol } from "@/constants/roles";
-import {
-  paginaNotificacionesPorRol,
-  rutaDesdeNotificacion,
-} from "@/features/notificacion/lib/ruta-notificacion";
-import { formatearFechaCorta } from "@/lib/dates";
+import { NotificacionItem } from "@/features/notificacion/components/notificacion-item";
+import { useAhoraMinuto } from "@/features/notificacion/hooks/use-ahora-minuto";
+import { activarNotificacion } from "@/features/notificacion/lib/activar-notificacion";
+import { agruparPorDia } from "@/features/notificacion/lib/agrupar-por-dia";
+import { paginaNotificacionesPorRol } from "@/features/notificacion/lib/ruta-notificacion";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import type { NotificacionMia } from "@/schemas/notificacion.schema";
 import { notificacionService } from "@/services/notificacion.service";
@@ -33,10 +30,7 @@ import { cn } from "@/lib/utils";
 
 const INTERVALO_MS = 45_000;
 
-function truncar(texto: string, max = 120): string {
-  if (texto.length <= max) return texto;
-  return `${texto.slice(0, max - 1)}…`;
-}
+type FiltroBell = "todas" | "no-leidas";
 
 export function NotificacionesBell() {
   const router = useRouter();
@@ -46,11 +40,14 @@ export function NotificacionesBell() {
   const sincronizarContador = useNotificacionStore((s) => s.sincronizarContador);
   const ajustarNoLeidas = useNotificacionStore((s) => s.ajustarNoLeidas);
   const setNoLeidas = useNotificacionStore((s) => s.setNoLeidas);
+  const ahoraMs = useAhoraMinuto();
 
   const [abierto, setAbierto] = useState(false);
   const [items, setItems] = useState<NotificacionMia[]>([]);
   const [cargandoLista, setCargandoLista] = useState(false);
   const [errorLista, setErrorLista] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<FiltroBell>("todas");
+  const [pingBadge, setPingBadge] = useState(false);
   const noLeidasAnteriorRef = useRef(noLeidas);
 
   const etiquetaContador =
@@ -79,13 +76,21 @@ export function NotificacionesBell() {
     };
   }, [cargarContador]);
 
+  useEffect(() => {
+    if (noLeidas > noLeidasAnteriorRef.current) {
+      setPingBadge(true);
+      const t = window.setTimeout(() => setPingBadge(false), 1000);
+      noLeidasAnteriorRef.current = noLeidas;
+      return () => window.clearTimeout(t);
+    }
+    noLeidasAnteriorRef.current = noLeidas;
+  }, [noLeidas]);
+
   const cargarLista = useCallback(async () => {
     setCargandoLista(true);
     setErrorLista(null);
     try {
-      const lista = await notificacionService.listarMias({
-        limit: 10,
-      });
+      const lista = await notificacionService.listarMias({ limit: 10 });
       setItems(lista);
     } catch (err) {
       setErrorLista(mensajeDesdeApi(err));
@@ -103,19 +108,42 @@ export function NotificacionesBell() {
   }, [abierto, cargarLista]);
 
   useEffect(() => {
-    if (!abierto) {
-      noLeidasAnteriorRef.current = noLeidas;
-      return;
-    }
+    if (!abierto) return;
     if (noLeidas > noLeidasAnteriorRef.current) {
       const timer = window.setTimeout(() => {
         void cargarLista();
       }, 0);
-      noLeidasAnteriorRef.current = noLeidas;
       return () => window.clearTimeout(timer);
     }
-    noLeidasAnteriorRef.current = noLeidas;
   }, [abierto, noLeidas, cargarLista]);
+
+  const itemsFiltrados = useMemo(() => {
+    if (filtro === "no-leidas") {
+      return items.filter((n) => n.esLeida !== true);
+    }
+    return items;
+  }, [filtro, items]);
+
+  const grupos = useMemo(
+    () => agruparPorDia(itemsFiltrados, ahoraMs),
+    [itemsFiltrados, ahoraMs],
+  );
+
+  const marcarLeidaOptimista = useCallback((idNotificacion: number) => {
+    setItems((prev) =>
+      prev.map((n) =>
+        n.idNotificacion === idNotificacion ? { ...n, esLeida: true } : n,
+      ),
+    );
+  }, []);
+
+  const revertirLeidaOptimista = useCallback((idNotificacion: number) => {
+    setItems((prev) =>
+      prev.map((n) =>
+        n.idNotificacion === idNotificacion ? { ...n, esLeida: false } : n,
+      ),
+    );
+  }, []);
 
   const marcarTodas = async () => {
     try {
@@ -131,28 +159,17 @@ export function NotificacionesBell() {
     }
   };
 
-  const alClicItem = async (notificacion: NotificacionMia) => {
+  const onActivar = (notificacion: NotificacionMia) => {
     if (!rol) return;
-    const destino = rutaDesdeNotificacion(notificacion, rol);
-    const leida = notificacion.esLeida === true;
-
-    if (!leida) {
-      ajustarNoLeidas(-1);
-      setItems((prev) =>
-        prev.map((n) =>
-          n.idNotificacion === notificacion.idNotificacion
-            ? { ...n, esLeida: true }
-            : n,
-        ),
-      );
-      void notificacionService.marcarLeida(notificacion.idNotificacion).catch(() => {
-        ajustarNoLeidas(1);
-        void sincronizarContador();
-      });
-    }
-
-    setAbierto(false);
-    router.push(destino);
+    void activarNotificacion(notificacion, {
+      rol,
+      router,
+      ajustarNoLeidas,
+      sincronizarContador,
+      marcarLeidaOptimista,
+      revertirLeidaOptimista,
+      onCerrarPanel: () => setAbierto(false),
+    });
   };
 
   if (!rol) return null;
@@ -161,6 +178,11 @@ export function NotificacionesBell() {
 
   return (
     <DropdownMenu open={abierto} onOpenChange={setAbierto}>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {noLeidas === 0
+          ? "Sin notificaciones nuevas"
+          : `${noLeidas > 9 ? "Más de 9" : noLeidas} notificaciones sin leer`}
+      </span>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
@@ -171,82 +193,139 @@ export function NotificacionesBell() {
         >
           <Bell className="h-5 w-5" aria-hidden />
           {noLeidas > 0 ? (
-            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">
-              {noLeidas > 9 ? "9+" : noLeidas}
+            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center">
+              {pingBadge ? (
+                <span
+                  className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-celeste-400/70"
+                  aria-hidden
+                />
+              ) : null}
+              <span className="relative flex h-4 min-w-4 items-center justify-center rounded-full bg-gradient-to-br from-celeste-400 to-sky-600 px-1 text-[10px] font-semibold text-white shadow-sm">
+                {noLeidas > 9 ? "9+" : noLeidas}
+              </span>
             </span>
           ) : null}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 sm:w-96">
-        <DropdownMenuLabel className="flex items-center justify-between gap-2">
-          <span>Notificaciones</span>
-          {noLeidas > 0 ? (
-            <button
-              type="button"
-              className="text-xs font-normal text-primary hover:underline"
-              onClick={() => void marcarTodas()}
-            >
-              Marcar todas como leídas
-            </button>
-          ) : null}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {cargandoLista ? (
-          <div className="space-y-2 p-2">
-            <Skeleton className="h-14 w-full" />
-            <Skeleton className="h-14 w-full" />
-          </div>
-        ) : errorLista ? (
-          <p className="px-3 py-4 text-sm text-muted-foreground">{errorLista}</p>
-        ) : items.length === 0 ? (
-          <p className="px-3 py-4 text-sm text-muted-foreground">
-            No hay notificaciones recientes.
-          </p>
-        ) : (
-          <div className="max-h-80 overflow-y-auto">
-            {items.map((n) => {
-              const fechaLabel = formatearFechaCorta(n.fecha);
-              const sinLeer = n.esLeida !== true;
-              return (
-                <DropdownMenuItem
-                  key={n.idNotificacion}
-                  className="cursor-pointer flex-col items-start gap-0.5 py-2.5"
-                  onSelect={(e) => {
-                    e.preventDefault();
-                    void alClicItem(n);
-                  }}
-                >
-                  <div className="flex w-full gap-2">
-                    <span
-                      className={cn(
-                        "mt-1.5 h-2 w-2 shrink-0 rounded-full",
-                        sinLeer ? "bg-primary" : "bg-transparent",
-                      )}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-1 text-sm font-medium">
-                        {n.titulo}
-                      </span>
-                      <span className="line-clamp-2 text-xs text-muted-foreground">
-                        {truncar(n.mensaje)}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground">
-                        {fechaLabel}
-                      </span>
-                    </span>
-                  </div>
-                </DropdownMenuItem>
-              );
-            })}
-          </div>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className={cn(
+          "glass-panel glow-border w-[min(26rem,calc(100vw-1.5rem))] max-w-none border-0 p-0 shadow-[var(--shadow-glass)] backdrop-blur-md",
         )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href={hrefTodas} className="w-full justify-center text-sm">
-            Ver todas
-          </Link>
-        </DropdownMenuItem>
+      >
+        <div className="border-b border-white/10 px-4 py-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-semibold">
+                Centro de notificaciones
+              </h2>
+              {noLeidas > 0 ? (
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  <span className="rounded-full bg-celeste-400/15 px-2 py-0.5 font-medium text-celeste-700 dark:text-celeste-300">
+                    {noLeidas > 9 ? "9+" : noLeidas} nuevas
+                  </span>
+                </p>
+              ) : null}
+            </div>
+            {noLeidas > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-1 text-xs"
+                onClick={() => void marcarTodas()}
+              >
+                <CheckCheck className="size-3.5" />
+                Marcar todas
+              </Button>
+            ) : null}
+          </div>
+          <div
+            className="mt-3 flex rounded-lg border border-border/60 bg-muted/40 p-0.5 text-xs"
+            role="group"
+            aria-label="Filtrar notificaciones"
+          >
+            {(
+              [
+                ["todas", "Todas"],
+                ["no-leidas", "No leídas"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={cn(
+                  "flex-1 rounded-md px-2 py-1.5 font-medium transition-colors",
+                  filtro === value
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+                aria-pressed={filtro === value}
+                onClick={() => setFiltro(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="max-h-[70vh] overflow-y-auto px-2 py-2">
+          {cargandoLista ? (
+            <div className="space-y-2 p-2" aria-busy="true">
+              <Skeleton className="h-16 w-full rounded-xl" />
+              <Skeleton className="h-16 w-full rounded-xl" />
+              <Skeleton className="h-16 w-full rounded-xl" />
+            </div>
+          ) : errorLista ? (
+            <div className="space-y-3 px-3 py-6 text-center">
+              <p className="text-sm text-muted-foreground">{errorLista}</p>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => void cargarLista()}
+              >
+                Reintentar
+              </Button>
+            </div>
+          ) : itemsFiltrados.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+              <Sparkles className="size-8 text-celeste-400/60" aria-hidden />
+              <p className="font-display text-sm font-medium">Todo al día</p>
+              <p className="text-xs text-muted-foreground">
+                No hay notificaciones que mostrar.
+              </p>
+            </div>
+          ) : (
+            <div role="list" className="space-y-3">
+              {grupos.map((grupo) => (
+                <section key={grupo.titulo}>
+                  <h3 className="sticky top-0 z-10 mb-1 bg-popover/95 px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground backdrop-blur-sm">
+                    {grupo.titulo}
+                  </h3>
+                  <div className="space-y-1">
+                    {grupo.items.map((n, idxEnSeccion) => (
+                      <NotificacionItem
+                        key={n.idNotificacion}
+                        notificacion={n}
+                        variante="compacta"
+                        indiceAnimacion={idxEnSeccion}
+                        onActivar={onActivar}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-white/10 px-4 py-3">
+          <Button asChild variant="ghost" className="h-9 w-full text-sm">
+            <Link href={hrefTodas}>Ver todas las notificaciones</Link>
+          </Button>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );
