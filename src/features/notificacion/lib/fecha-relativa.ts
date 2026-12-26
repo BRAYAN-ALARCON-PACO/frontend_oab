@@ -1,9 +1,4 @@
-import {
-  differenceInCalendarDays,
-  differenceInMinutes,
-  format,
-  parseISO,
-} from "date-fns";
+import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 
 import { site } from "@/config/site";
@@ -25,93 +20,60 @@ export function diaCalendarioLaPaz(ahoraMs: number): string {
   }).format(new Date(ahoraMs));
 }
 
-function parseFechaNotificacionBase(fecha: string): Date | null {
+/** Día calendario de la notificación en La Paz (solo fecha o ISO con hora). */
+export function diaNotificacionLaPaz(fecha: string): string {
   const t = fecha.trim();
-  if (!t) return null;
-  if (!tieneComponenteHora(t)) {
-    const d = parseISO(`${t.slice(0, 10)}T12:00:00`);
-    return Number.isNaN(d.getTime()) ? null : d;
+  if (!t) return t;
+  if (tieneComponenteHora(t)) {
+    const d = parseISO(t);
+    if (!Number.isNaN(d.getTime())) {
+      return diaCalendarioLaPaz(d.getTime());
+    }
   }
-  const d = parseISO(t);
-  return Number.isNaN(d.getTime()) ? null : d;
+  return t.slice(0, 10);
 }
 
-export function fechaCortaAbsoluta(fecha: string): string {
-  const d = parseFechaNotificacionBase(fecha);
-  if (!d) return fecha.slice(0, 10);
+export function diasDesdeHoyLaPaz(fecha: string, ahoraMs: number): number {
+  const hoy = diaCalendarioLaPaz(ahoraMs);
+  const dia = diaNotificacionLaPaz(fecha);
+  return differenceInCalendarDays(
+    parseISO(`${hoy}T12:00:00`),
+    parseISO(`${dia}T12:00:00`),
+  );
+}
+
+export function fechaCortaAbsoluta(fecha: string, ahoraMs: number): string {
+  const dia = diaNotificacionLaPaz(fecha);
+  const d = parseISO(`${dia}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return dia;
+
+  const anioHoy = diaCalendarioLaPaz(ahoraMs).slice(0, 4);
+  const anioNotif = dia.slice(0, 4);
+  if (anioNotif !== anioHoy) {
+    return format(d, "d MMM yyyy", { locale: es });
+  }
   return format(d, "d MMM", { locale: es });
 }
 
 export function fechaExacta(fecha: string): string {
-  const t = fecha.trim();
-  const d = parseFechaNotificacionBase(t);
-  if (!d) return t;
+  const dia = diaNotificacionLaPaz(fecha);
+  const d = parseISO(`${dia}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return dia;
 
-  if (!tieneComponenteHora(t)) {
-    return new Intl.DateTimeFormat("es-BO", {
-      timeZone: TZ,
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }).format(d);
-  }
-
-  const fechaParte = new Intl.DateTimeFormat("es-BO", {
+  return new Intl.DateTimeFormat("es-BO", {
     timeZone: TZ,
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
   }).format(d);
-  const horaParte = new Intl.DateTimeFormat("es-BO", {
-    timeZone: TZ,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(d);
-  return `${fechaParte}, ${horaParte}`;
-}
-
-function fechaRelativaConHora(fecha: string, ahoraMs: number): string {
-  const d = parseISO(fecha.trim());
-  if (Number.isNaN(d.getTime())) return fechaCortaAbsoluta(fecha);
-
-  const minutos = differenceInMinutes(new Date(ahoraMs), d);
-  if (minutos < 1) return "Ahora";
-  if (minutos < 60) return `Hace ${minutos} min`;
-
-  const hoy = diaCalendarioLaPaz(ahoraMs);
-  const diaNotif = diaCalendarioLaPaz(d.getTime());
-  if (hoy === diaNotif) {
-    const horas = Math.floor(minutos / 60);
-    return `Hace ${horas} h`;
-  }
-
-  return fechaRelativaSoloDia(fecha, ahoraMs);
-}
-
-export function fechaRelativaSoloDia(fecha: string, ahoraMs: number): string {
-  const t = fecha.trim().slice(0, 10);
-  const hoy = diaCalendarioLaPaz(ahoraMs);
-  if (t === hoy) return "Hoy";
-
-  const d = parseFechaNotificacionBase(fecha);
-  if (!d) return fechaCortaAbsoluta(fecha);
-
-  const dias = differenceInCalendarDays(
-    parseISO(`${hoy}T12:00:00`),
-    parseISO(`${t}T12:00:00`),
-  );
-
-  if (dias === 1) return "Ayer";
-  if (dias >= 2 && dias < 7) return `Hace ${dias} días`;
-  return fechaCortaAbsoluta(fecha);
 }
 
 export function fechaRelativa(fecha: string, ahoraMs: number): string {
-  if (tieneComponenteHora(fecha)) {
-    return fechaRelativaConHora(fecha, ahoraMs);
-  }
-  return fechaRelativaSoloDia(fecha, ahoraMs);
+  const dias = diasDesdeHoyLaPaz(fecha, ahoraMs);
+
+  if (dias <= 0) return "Hoy";
+  if (dias === 1) return "Ayer";
+  if (dias >= 2 && dias <= 6) return `Hace ${dias} días`;
+  return fechaCortaAbsoluta(fecha, ahoraMs);
 }

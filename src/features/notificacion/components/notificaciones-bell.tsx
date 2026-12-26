@@ -17,7 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { normalizarNombreRol } from "@/constants/roles";
 import { NotificacionItem } from "@/features/notificacion/components/notificacion-item";
-import { useAhoraMinuto } from "@/features/notificacion/hooks/use-ahora-minuto";
+import { useAhora } from "@/features/notificacion/hooks/use-ahora";
 import { activarNotificacion } from "@/features/notificacion/lib/activar-notificacion";
 import { agruparPorDia } from "@/features/notificacion/lib/agrupar-por-dia";
 import { paginaNotificacionesPorRol } from "@/features/notificacion/lib/ruta-notificacion";
@@ -40,7 +40,7 @@ export function NotificacionesBell() {
   const sincronizarContador = useNotificacionStore((s) => s.sincronizarContador);
   const ajustarNoLeidas = useNotificacionStore((s) => s.ajustarNoLeidas);
   const setNoLeidas = useNotificacionStore((s) => s.setNoLeidas);
-  const ahoraMs = useAhoraMinuto();
+  const ahoraMs = useAhora();
 
   const [abierto, setAbierto] = useState(false);
   const [items, setItems] = useState<NotificacionMia[]>([]);

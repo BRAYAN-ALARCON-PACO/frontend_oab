@@ -11,9 +11,9 @@ import {
   fechaRelativa,
 } from "@/features/notificacion/lib/fecha-relativa";
 import {
-  useAhoraMinuto,
+  useAhora,
   useClienteHidratado,
-} from "@/features/notificacion/hooks/use-ahora-minuto";
+} from "@/features/notificacion/hooks/use-ahora";
 
 type Props = {
   fecha: string;
@@ -21,9 +21,11 @@ type Props = {
 };
 
 export function NotificacionFechaRelativa({ fecha, className }: Props) {
-  const ahoraMs = useAhoraMinuto();
+  const ahoraMs = useAhora();
   const hidratado = useClienteHidratado();
-  const texto = hidratado ? fechaRelativa(fecha, ahoraMs) : fechaCortaAbsoluta(fecha);
+  const texto = hidratado
+    ? fechaRelativa(fecha, ahoraMs)
+    : fechaCortaAbsoluta(fecha, ahoraMs);
   const exacta = fechaExacta(fecha);
   const dateTime = fecha.trim().slice(0, 10);
 

@@ -1,8 +1,6 @@
-import { differenceInCalendarDays, parseISO } from "date-fns";
-
 import type { NotificacionMia } from "@/schemas/notificacion.schema";
 
-import { diaCalendarioLaPaz } from "./fecha-relativa";
+import { diasDesdeHoyLaPaz } from "./fecha-relativa";
 
 export type SeccionNotificacionDia =
   | "Hoy"
@@ -23,15 +21,9 @@ const ORDEN: SeccionNotificacionDia[] = [
 ];
 
 function seccionParaFecha(fecha: string, ahoraMs: number): SeccionNotificacionDia {
-  const t = fecha.trim().slice(0, 10);
-  const hoy = diaCalendarioLaPaz(ahoraMs);
-  if (t === hoy) return "Hoy";
+  const dias = diasDesdeHoyLaPaz(fecha, ahoraMs);
 
-  const dias = differenceInCalendarDays(
-    parseISO(`${hoy}T12:00:00`),
-    parseISO(`${t}T12:00:00`),
-  );
-
+  if (dias <= 0) return "Hoy";
   if (dias === 1) return "Ayer";
   if (dias >= 2 && dias < 7) return "Esta semana";
   return "Anteriores";

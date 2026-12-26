@@ -1,7 +1,6 @@
 import { API_ROUTES } from "@/constants/api";
 import {
   contadorNotificacionesSchema,
-  listaNotificacionesMiasSchema,
   notificacionMiaSchema,
   type NotificacionMia,
   type TipoNotificacion,
@@ -16,11 +15,22 @@ type ListarOpciones = {
 };
 
 function parsearLista(data: unknown): NotificacionMia[] {
-  const parsed = listaNotificacionesMiasSchema.safeParse(data);
-  if (parsed.success) {
-    return parsed.data;
+  if (!Array.isArray(data)) {
+    throw new Error("La respuesta de notificaciones no es un arreglo");
   }
-  return [];
+  const resultado: NotificacionMia[] = [];
+  for (const item of data) {
+    const parsed = notificacionMiaSchema.safeParse(item);
+    if (parsed.success) {
+      resultado.push(parsed.data);
+    } else if (process.env.NODE_ENV !== "production") {
+      console.warn(
+        "[notificaciones] ítem omitido",
+        parsed.error.flatten(),
+      );
+    }
+  }
+  return resultado;
 }
 
 export const notificacionService = {

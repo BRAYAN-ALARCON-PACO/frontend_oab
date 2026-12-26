@@ -18,13 +18,24 @@ export const fechaNotificacionSchema = z.coerce.string();
 
 export const notificacionMiaSchema = z.object({
   idNotificacion: z.number().int().positive(),
-  tipo: tipoNotificacionSchema,
+  tipo: tipoNotificacionSchema.catch("SISTEMA"),
   titulo: z.string(),
   fecha: fechaNotificacionSchema,
   mensaje: z.string(),
-  esLeida: z.boolean().optional(),
-  idReferencia: z.number().int().nullable().optional(),
-  idUsuarioEstudiante: z.number().int().positive().nullable().optional(),
+  esLeida: z.boolean().optional().default(false),
+  idReferencia: z
+    .number()
+    .int()
+    .nullable()
+    .optional()
+    .catch(null),
+  idUsuarioEstudiante: z
+    .number()
+    .int()
+    .positive()
+    .nullable()
+    .optional()
+    .catch(null),
 });
 
 export const contadorNotificacionesSchema = z.object({
