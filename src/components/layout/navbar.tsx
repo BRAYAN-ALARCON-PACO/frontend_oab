@@ -104,7 +104,7 @@ export function Navbar() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <ThemeControls compact={compact} />
+            <ThemeControls size={compact ? "panel" : "hero"} />
             <Button
               asChild
               size="lg"

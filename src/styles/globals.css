@@ -27,6 +27,18 @@
   --chart-lead: #0d9488;
   --chart-2: #0ea5e9;
   --chart-3: #6366f1;
+  --sidebar-width-expanded: 264px;
+  --sidebar-width-collapsed: 76px;
+  --sidebar-width: var(--sidebar-width-expanded);
+  --sidebar-bg-from: #0a1b3d;
+  --sidebar-bg-to: #060f24;
+  --sidebar-fg: #f8fafc;
+  --sidebar-fg-muted: rgba(248, 250, 252, 0.72);
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-active-bg: rgba(255, 255, 255, 0.1);
+  --sidebar-active-border: rgba(56, 189, 248, 0.45);
+  --sidebar-glow: rgba(56, 189, 248, 0.45);
+  --sidebar-icon: #7dd3fc;
 }
 
 .dark {
@@ -54,6 +66,52 @@
   --shadow-card: 0 16px 48px -18px rgb(0 0 0 / 0.72);
   --shadow-float: 0 22px 56px -22px rgb(0 0 0 / 0.78);
   --shadow-glass: 0 24px 60px -28px rgb(0 0 0 / 0.68);
+  --sidebar-bg-from: #0f1d3d;
+  --sidebar-bg-to: #0a1228;
+  --sidebar-fg: #f0f9ff;
+  --sidebar-fg-muted: rgba(240, 249, 255, 0.7);
+  --sidebar-border: rgba(255, 255, 255, 0.14);
+  --sidebar-active-bg: rgba(56, 189, 248, 0.12);
+  --sidebar-active-border: rgba(56, 189, 248, 0.55);
+  --sidebar-glow: rgba(56, 189, 248, 0.35);
+  --sidebar-icon: #7dd3fc;
+}
+
+.sidebar-surface {
+  background: linear-gradient(
+    to bottom,
+    var(--sidebar-bg-from),
+    var(--sidebar-bg-to)
+  );
+  color: var(--sidebar-fg);
+  border-color: var(--sidebar-border);
+  box-shadow: 4px 0 28px -6px color-mix(in srgb, var(--sidebar-bg-to) 65%, transparent);
+}
+
+.dark .sidebar-surface {
+  box-shadow:
+    4px 0 32px -8px rgb(0 0 0 / 0.55),
+    inset -1px 0 0 var(--sidebar-border);
+}
+
+.sidebar-nav-link {
+  color: var(--sidebar-fg-muted);
+}
+
+.sidebar-nav-link:hover {
+  color: var(--sidebar-fg);
+  background: color-mix(in srgb, var(--sidebar-fg) 6%, transparent);
+}
+
+.sidebar-nav-link[data-active="true"] {
+  color: var(--sidebar-fg);
+  background: var(--sidebar-active-bg);
+  border: 1px solid var(--sidebar-active-border);
+  box-shadow: 0 0 20px -6px var(--sidebar-glow);
+}
+
+.sidebar-nav-icon {
+  color: var(--sidebar-icon);
 }
 
 /* Legibilidad: textos marino en claro → paleta clara en oscuro */

@@ -12,6 +12,7 @@ export function DocenteContextoBar() {
   const curso = useDocenteStore((s) => s.curso);
   const setGestion = useDocenteStore((s) => s.setGestion);
   const setCurso = useDocenteStore((s) => s.setCurso);
+  const setEsAsesorAlgunCurso = useDocenteStore((s) => s.setEsAsesorAlgunCurso);
   const [gestiones, setGestiones] = useState<number[]>([]);
   const [cursos, setCursos] = useState<
     {
@@ -29,6 +30,9 @@ export function DocenteContextoBar() {
         const ctx = await fetchDocenteContexto(gestion ?? undefined);
         setGestiones(ctx.gestionesDisponibles);
         setCursos(ctx.cursos);
+        setEsAsesorAlgunCurso(
+          ctx.cursos.length > 0 && ctx.cursos.some((c) => c.esAsesor),
+        );
         if (gestion == null) {
           setGestion(ctx.gestionConsultada);
         }
@@ -45,7 +49,7 @@ export function DocenteContextoBar() {
         toast.error(mensajeDesdeApi(e));
       }
     })();
-  }, [gestion, curso, setGestion, setCurso]);
+  }, [gestion, curso, setGestion, setCurso, setEsAsesorAlgunCurso]);
 
   return (
     <div className="flex flex-wrap items-center gap-2">

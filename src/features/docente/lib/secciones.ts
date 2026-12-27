@@ -2,8 +2,10 @@ import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
   BookOpen,
+  CalendarClock,
   CalendarDays,
   ClipboardList,
+  FileCheck2,
   LayoutDashboard,
   Megaphone,
   MessageSquare,
@@ -23,10 +25,10 @@ export const SECCIONES_DOCENTE: SeccionDocente[] = [
   { href: "/docente/horario", label: "Horario", icon: CalendarDays },
   { href: "/docente/cursos", label: "Mis cursos", icon: BookOpen },
   { href: "/docente/observaciones", label: "Observaciones", icon: MessageSquare },
-  { href: "/docente/citaciones", label: "Citaciones", icon: Users },
+  { href: "/docente/citaciones", label: "Citaciones", icon: CalendarClock },
   { href: "/docente/comunicados", label: "Comunicados", icon: Megaphone },
   { href: "/docente/alertas", label: "Alertas", icon: AlertTriangle },
-  { href: "/docente/permisos", label: "Permisos", icon: Shield },
+  { href: "/docente/permisos", label: "Permisos", icon: FileCheck2 },
   { href: "/docente/consejo", label: "Consejo", icon: ClipboardList },
   {
     href: "/docente/asesoria",

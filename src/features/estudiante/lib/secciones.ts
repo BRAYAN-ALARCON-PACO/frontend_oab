@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
-  Bell,
+  CalendarClock,
   CalendarDays,
   ClipboardList,
   LayoutDashboard,
@@ -64,7 +64,7 @@ export const SECCIONES_ESTUDIANTE: SeccionEstudiante[] = [
   {
     href: "/estudiante/citaciones",
     label: "Citaciones",
-    icon: Bell,
+    icon: CalendarClock,
     descripcion: "Citas con docentes",
   },
   {
