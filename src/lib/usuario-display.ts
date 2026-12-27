@@ -1,4 +1,46 @@
+import { ROLES, normalizarNombreRol } from "@/constants/roles";
+import {
+  ETIQUETAS_CARGO,
+  cargoDe,
+} from "@/features/admin/lib/cargos";
 import type { UsuarioPublico } from "@/types/auth";
+
+export type EtiquetaRolUsuario = {
+  etiqueta: string;
+  detalle?: string;
+};
+
+export function etiquetaRolUsuario(
+  usuario: UsuarioPublico | null,
+): EtiquetaRolUsuario {
+  if (!usuario) return { etiqueta: "Usuario" };
+
+  const rol = normalizarNombreRol(usuario.rol?.nombre ?? null);
+
+  switch (rol) {
+    case ROLES.ADMINISTRADOR: {
+      const cargo = cargoDe(usuario);
+      return {
+        etiqueta: cargo ? ETIQUETAS_CARGO[cargo] : "Administrador",
+      };
+    }
+    case ROLES.DOCENTE: {
+      const especialidad = usuario.docente?.especialidad?.trim();
+      return {
+        etiqueta: "Docente",
+        ...(especialidad ? { detalle: especialidad } : {}),
+      };
+    }
+    case ROLES.ESTUDIANTE:
+      return { etiqueta: "Estudiante" };
+    case ROLES.TUTOR:
+      return { etiqueta: "Tutor" };
+    case ROLES.PSICOLOGO:
+      return { etiqueta: "Psicólogo orientador" };
+    default:
+      return { etiqueta: "Usuario" };
+  }
+}
 
 export function nombreCompleto(usuario: Pick<
   UsuarioPublico,

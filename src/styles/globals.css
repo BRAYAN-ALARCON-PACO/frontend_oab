@@ -114,6 +114,21 @@
   color: var(--sidebar-icon);
 }
 
+.sidebar-user-card {
+  color: var(--sidebar-fg);
+  border: 1px solid transparent;
+}
+
+.sidebar-user-card:hover {
+  background: color-mix(in srgb, var(--sidebar-fg) 6%, transparent);
+}
+
+.sidebar-user-card[data-active="true"] {
+  background: var(--sidebar-active-bg);
+  border-color: var(--sidebar-active-border);
+  box-shadow: 0 0 20px -6px var(--sidebar-glow);
+}
+
 /* Legibilidad: textos marino en claro → paleta clara en oscuro */
 .dark .text-marino-950,
 .dark .text-marino-900 {

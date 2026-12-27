@@ -46,6 +46,7 @@ export type GrupoNav = {
 
 export type PieNav = {
   notificaciones: ItemNav;
+  /** Href de la tarjeta de usuario en la cabecera del sidebar (no se lista en el pie). */
   perfil: ItemNav;
 };
 

@@ -10,8 +10,10 @@ import {
 import Link from "next/link";
 import { memo, useCallback } from "react";
 
+import { AvatarUsuario } from "@/components/layout/avatar-usuario";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Collapsible,
   CollapsibleContent,
@@ -24,7 +26,10 @@ import {
 } from "@/components/ui/tooltip";
 import type { GrupoNav, ItemNav, PieNav } from "@/config/navegacion";
 import { esRutaActiva } from "@/config/navegacion";
-import { nombreCompleto } from "@/lib/usuario-display";
+import {
+  etiquetaRolUsuario,
+  nombreCompleto,
+} from "@/lib/usuario-display";
 import { cn } from "@/lib/utils";
 import { useNotificacionStore } from "@/stores/notificacion.store";
 import type { UsuarioPublico } from "@/types/auth";
@@ -93,6 +98,111 @@ const NavEnlace = memo(function NavEnlace({
       <TooltipTrigger asChild>{link}</TooltipTrigger>
       <TooltipContent side="right" className="border-border bg-card text-foreground">
         {item.label}
+      </TooltipContent>
+    </Tooltip>
+  );
+});
+
+function textoAccesibleUsuario(usuario: UsuarioPublico) {
+  const { etiqueta, detalle } = etiquetaRolUsuario(usuario);
+  const base = `${nombreCompleto(usuario)}. ${etiqueta}`;
+  return detalle ? `${base}. ${detalle}` : base;
+}
+
+const SidebarUsuarioSkeleton = memo(function SidebarUsuarioSkeleton({
+  colapsado,
+}: {
+  colapsado: boolean;
+}) {
+  if (colapsado) {
+    return <Skeleton className="mx-auto size-10 rounded-full" />;
+  }
+  return (
+    <div
+      className="flex h-14 items-center gap-3 rounded-xl px-2"
+      aria-busy="true"
+      aria-label="Cargando usuario"
+    >
+      <Skeleton className="size-10 shrink-0 rounded-full" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-0.5">
+        <Skeleton className="h-4 w-[85%] max-w-[160px] rounded-md" />
+        <Skeleton className="h-5 w-24 rounded-full" />
+      </div>
+    </div>
+  );
+});
+
+const SidebarTarjetaUsuario = memo(function SidebarTarjetaUsuario({
+  usuario,
+  perfilHref,
+  pathname,
+  colapsado,
+  onNavigate,
+}: {
+  usuario: UsuarioPublico | null;
+  perfilHref: string;
+  pathname: string;
+  colapsado: boolean;
+  onNavigate?: () => void;
+}) {
+  if (!usuario) {
+    return <SidebarUsuarioSkeleton colapsado={colapsado} />;
+  }
+
+  const active = esRutaActiva(perfilHref, pathname);
+  const { etiqueta, detalle } = etiquetaRolUsuario(usuario);
+  const tituloTarjeta = detalle
+    ? `${etiqueta} · ${detalle}`
+    : etiqueta;
+  const aria = textoAccesibleUsuario(usuario);
+
+  const linkClass = cn(
+    "sidebar-user-card flex rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-celeste-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+    colapsado
+      ? "mx-auto justify-center p-1"
+      : "w-full items-center gap-3 px-2 py-2",
+  );
+
+  const link = (
+    <Link
+      href={perfilHref}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      aria-label={colapsado ? aria : undefined}
+      data-active={active ? "true" : "false"}
+      className={linkClass}
+      title={!colapsado ? tituloTarjeta : undefined}
+    >
+      <AvatarUsuario usuario={usuario} size="md" soloDecorativo={!colapsado} />
+      {!colapsado ? (
+        <span className="min-w-0 flex-1 text-left">
+          <span className="block truncate text-sm font-semibold">
+            {nombreCompleto(usuario)}
+          </span>
+          <span className="mt-1 inline-flex max-w-full truncate rounded-full bg-white/10 px-2 py-0.5 text-xs text-[var(--sidebar-fg-muted)]">
+            {etiqueta}
+          </span>
+          {detalle ? (
+            <span className="mt-0.5 block truncate text-[11px] text-[var(--sidebar-fg-muted)]">
+              {detalle}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+    </Link>
+  );
+
+  if (!colapsado) return link;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{link}</TooltipTrigger>
+      <TooltipContent side="right" className="max-w-[220px]">
+        <p className="font-medium">{nombreCompleto(usuario)}</p>
+        <p className="text-xs text-muted-foreground">{etiqueta}</p>
+        {detalle ? (
+          <p className="text-xs text-muted-foreground">{detalle}</p>
+        ) : null}
       </TooltipContent>
     </Tooltip>
   );
@@ -280,50 +390,66 @@ export function AppSidebar({
         "sidebar-surface flex h-full min-h-0 w-full flex-col border-r",
       )}
     >
-      <div
-        className={cn(
-          "flex shrink-0 border-b border-[var(--sidebar-border)] px-2 py-3",
-          colapsadoEfectivo
-            ? "flex-col items-center gap-2"
-            : "flex-row items-center justify-between gap-2 px-3",
-        )}
-      >
-        <BrandLogo
+      <div className="shrink-0 space-y-2 border-b border-[var(--sidebar-border)] px-2 py-3">
+        <div
           className={cn(
-            "w-auto shrink-0 brightness-0 invert",
-            colapsadoEfectivo ? "h-7" : "h-8",
+            "flex gap-2",
+            colapsadoEfectivo
+              ? "flex-col items-center"
+              : "flex-row items-center justify-between px-1",
           )}
-        />
-        <div className="flex items-center gap-1">
-          {showClose && onClose ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="text-[var(--sidebar-fg)] hover:bg-white/10"
-              aria-label="Cerrar menú"
-              onClick={onClose}
-            >
-              <X className="size-5" />
-            </Button>
-          ) : null}
-          {modo === "desktop" && onToggleColapsado ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="text-[var(--sidebar-fg)] hover:bg-white/10"
-              aria-label={colapsado ? "Expandir menú" : "Contraer menú"}
-              onClick={onToggleColapsado}
-            >
-              {colapsado ? (
-                <ChevronRight className="size-5" />
-              ) : (
-                <ChevronLeft className="size-5" />
-              )}
-            </Button>
-          ) : null}
+        >
+          <BrandLogo
+            size="sm"
+            className={
+              colapsadoEfectivo
+                ? "!size-8 !rounded-xl !p-0.5 [&_img]:!h-7"
+                : undefined
+            }
+          />
+          <div
+            className={cn(
+              "flex items-center gap-1",
+              colapsadoEfectivo && "justify-center",
+            )}
+          >
+            {showClose && onClose ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="text-[var(--sidebar-fg)] hover:bg-white/10"
+                aria-label="Cerrar menú"
+                onClick={onClose}
+              >
+                <X className="size-5" />
+              </Button>
+            ) : null}
+            {modo === "desktop" && onToggleColapsado ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="text-[var(--sidebar-fg)] hover:bg-white/10"
+                aria-label={colapsado ? "Expandir menú" : "Contraer menú"}
+                onClick={onToggleColapsado}
+              >
+                {colapsado ? (
+                  <ChevronRight className="size-5" />
+                ) : (
+                  <ChevronLeft className="size-5" />
+                )}
+              </Button>
+            ) : null}
+          </div>
         </div>
+        <SidebarTarjetaUsuario
+          usuario={usuario}
+          perfilHref={pie.perfil.href}
+          pathname={pathname}
+          colapsado={colapsadoEfectivo}
+          onNavigate={onNavigate}
+        />
       </div>
 
       <nav
@@ -341,22 +467,6 @@ export function AppSidebar({
           colapsado={colapsadoEfectivo}
           onNavigate={onNavigate}
         />
-        <NavEnlace
-          item={pie.perfil}
-          active={esRutaActiva(pie.perfil.href, pathname)}
-          colapsado={colapsadoEfectivo}
-          onNavigate={onNavigate}
-        />
-        {!colapsadoEfectivo ? (
-          <>
-            <p className="truncate px-3 pt-2 text-sm font-medium text-[var(--sidebar-fg)]">
-              {usuario ? nombreCompleto(usuario) : ""}
-            </p>
-            <p className="truncate px-3 text-xs text-[var(--sidebar-fg-muted)]">
-              @{usuario?.username}
-            </p>
-          </>
-        ) : null}
         <Button
           type="button"
           variant="secondary"
