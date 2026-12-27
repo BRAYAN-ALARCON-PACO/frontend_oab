@@ -1,0 +1,38 @@
+"use client";
+
+import { useEffect } from "react";
+
+import { usePeriodoStore } from "@/stores/periodo.store";
+
+export function usePeriodo() {
+  const gestion = usePeriodoStore((s) => s.gestion);
+  const trimestre = usePeriodoStore((s) => s.trimestre);
+  const cargando = usePeriodoStore((s) => s.cargando);
+  const cargar = usePeriodoStore((s) => s.cargar);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void cargar();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [cargar]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        void usePeriodoStore.getState().cargar();
+      }
+    };
+    const onFocus = () => {
+      void usePeriodoStore.getState().cargar();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
+
+  return { gestion, trimestre, cargando };
+}

@@ -11,7 +11,6 @@ import Link from "next/link";
 import { memo, useCallback } from "react";
 
 import { AvatarUsuario } from "@/components/layout/avatar-usuario";
-import { BrandLogo } from "@/components/layout/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -119,7 +118,7 @@ const SidebarUsuarioSkeleton = memo(function SidebarUsuarioSkeleton({
   }
   return (
     <div
-      className="flex h-14 items-center gap-3 rounded-xl px-2"
+      className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-2"
       aria-busy="true"
       aria-label="Cargando usuario"
     >
@@ -160,7 +159,7 @@ const SidebarTarjetaUsuario = memo(function SidebarTarjetaUsuario({
     "sidebar-user-card flex rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-celeste-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
     colapsado
       ? "mx-auto justify-center p-1"
-      : "w-full items-center gap-3 px-2 py-2",
+      : "min-w-0 flex-1 items-center gap-3 px-2 py-2",
   );
 
   const link = (
@@ -390,39 +389,48 @@ export function AppSidebar({
         "sidebar-surface flex h-full min-h-0 w-full flex-col border-r",
       )}
     >
-      <div className="shrink-0 space-y-2 border-b border-[var(--sidebar-border)] px-2 py-3">
-        <div
-          className={cn(
-            "flex gap-2",
-            colapsadoEfectivo
-              ? "flex-col items-center"
-              : "flex-row items-center justify-between px-1",
-          )}
-        >
-          <BrandLogo
-            size="sm"
-            className={
-              colapsadoEfectivo
-                ? "!size-8 !rounded-xl !p-0.5 [&_img]:!h-7"
-                : undefined
-            }
-          />
-          <div
-            className={cn(
-              "flex items-center gap-1",
-              colapsadoEfectivo && "justify-center",
-            )}
-          >
+      <div className="shrink-0 border-b border-[var(--sidebar-border)] px-2 py-3">
+        {colapsadoEfectivo ? (
+          <div className="flex flex-col items-center gap-2">
+            <SidebarTarjetaUsuario
+              usuario={usuario}
+              perfilHref={pie.perfil.href}
+              pathname={pathname}
+              colapsado
+              onNavigate={onNavigate}
+            />
+            {modo === "desktop" && onToggleColapsado ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9 shrink-0 text-[var(--sidebar-fg)] hover:bg-white/10"
+                aria-label="Expandir menú"
+                onClick={onToggleColapsado}
+              >
+                <ChevronRight className="size-4" />
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="flex min-w-0 items-center gap-1 px-1">
+            <SidebarTarjetaUsuario
+              usuario={usuario}
+              perfilHref={pie.perfil.href}
+              pathname={pathname}
+              colapsado={false}
+              onNavigate={onNavigate}
+            />
             {showClose && onClose ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="text-[var(--sidebar-fg)] hover:bg-white/10"
+                className="size-9 shrink-0 text-[var(--sidebar-fg)] hover:bg-white/10"
                 aria-label="Cerrar menú"
                 onClick={onClose}
               >
-                <X className="size-5" />
+                <X className="size-4" />
               </Button>
             ) : null}
             {modo === "desktop" && onToggleColapsado ? (
@@ -430,26 +438,15 @@ export function AppSidebar({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="text-[var(--sidebar-fg)] hover:bg-white/10"
-                aria-label={colapsado ? "Expandir menú" : "Contraer menú"}
+                className="size-9 shrink-0 text-[var(--sidebar-fg)] hover:bg-white/10"
+                aria-label="Contraer menú"
                 onClick={onToggleColapsado}
               >
-                {colapsado ? (
-                  <ChevronRight className="size-5" />
-                ) : (
-                  <ChevronLeft className="size-5" />
-                )}
+                <ChevronLeft className="size-4" />
               </Button>
             ) : null}
           </div>
-        </div>
-        <SidebarTarjetaUsuario
-          usuario={usuario}
-          perfilHref={pie.perfil.href}
-          pathname={pathname}
-          colapsado={colapsadoEfectivo}
-          onNavigate={onNavigate}
-        />
+        )}
       </div>
 
       <nav

@@ -30,8 +30,6 @@ export const useAdminStore = create<AdminState>()(
     {
       name: "oab-admin-contexto",
       partialize: (s) => ({
-        gestion: s.gestion,
-        idNivel: s.idNivel,
         idGrado: s.idGrado,
         idParalelo: s.idParalelo,
       }),

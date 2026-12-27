@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/shared/page-header";
 
 export function SectionHeader({
   eyebrow,
@@ -14,28 +14,12 @@ export function SectionHeader({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4",
-        className,
-      )}
-    >
-      <div>
-        {eyebrow ? (
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-celeste-600 dark:text-celeste-400">
-            {eyebrow}
-          </p>
-        ) : null}
-        <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl lg:text-3xl">
-          {title}
-        </h2>
-        {subtitle ? (
-          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-            {subtitle}
-          </p>
-        ) : null}
-      </div>
-      {badge ? <div className="shrink-0">{badge}</div> : null}
-    </div>
+    <PageHeader
+      titulo={title}
+      subtitulo={subtitle}
+      eyebrow={eyebrow}
+      acciones={badge}
+      className={className}
+    />
   );
 }

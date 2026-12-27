@@ -14,6 +14,9 @@ export const BFF_AUTH_ROUTES = {
 } as const;
 
 export const API_ROUTES = {
+  periodo: {
+    actual: "/periodo/actual",
+  },
   trimestre: {
     list: "/trimestre",
   },
@@ -57,6 +60,10 @@ export const API_ROUTES = {
     byId: (id: number) => `/usuario/${id}`,
     estado: (id: number) => `/usuario/${id}/estado`,
     resetPassword: (id: number) => `/usuario/${id}/reset-password`,
+    buscar: (q: string, limit = 8) => {
+      const params = new URLSearchParams({ q, limit: String(limit) });
+      return `/usuario/buscar?${params.toString()}`;
+    },
   },
   psicologo: {
     list: "/psicologo",
@@ -83,6 +90,10 @@ export const API_ROUTES = {
       const base = "/docente/mi-inicio";
       if (gestion == null) return base;
       return `${base}?gestion=${gestion}`;
+    },
+    buscarEstudiantes: (q: string, limit = 8) => {
+      const params = new URLSearchParams({ q, limit: String(limit) });
+      return `/docente/estudiantes/buscar?${params.toString()}`;
     },
     estudiantesCurso: (
       idGrado: number,

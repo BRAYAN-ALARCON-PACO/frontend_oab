@@ -40,7 +40,7 @@ export function SelectorEstudiante() {
   const { estudiante, idRuta } = useEstudianteActivo();
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  if (!/^\/tutor\/\d+/.test(pathname)) {
+  if (!pathname.startsWith("/tutor")) {
     return null;
   }
 
@@ -91,9 +91,18 @@ export function SelectorEstudiante() {
     </>
   );
 
+  const prefijo = (
+    <span className="shrink-0 text-xs text-muted-foreground">Viendo a:</span>
+  );
+
   return (
+  <div className="flex w-full min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+    {prefijo}
+    {estudiantes.length === 1 && estudiante ? (
+      <span className="truncate text-sm font-medium">{etiqueta}</span>
+    ) : (
     <>
-      <div className="hidden sm:block">
+      <div className="hidden min-w-0 sm:block">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -115,7 +124,7 @@ export function SelectorEstudiante() {
         </DropdownMenu>
       </div>
 
-      <div className="sm:hidden">
+      <div className="min-w-0 sm:hidden">
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetTrigger asChild>
             <Button
@@ -160,5 +169,7 @@ export function SelectorEstudiante() {
         </Sheet>
       </div>
     </>
+    )}
+  </div>
   );
 }

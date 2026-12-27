@@ -1,6 +1,5 @@
 "use client";
 
-import { Menu } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import {
@@ -12,9 +11,16 @@ import {
 } from "react";
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
-import { BarraUtilidades } from "@/components/layout/barra-utilidades";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { BarraSuperior } from "@/components/layout/barra-superior";
+import { MigasProvider } from "@/components/layout/migas-context";
+import { PanelRolTopbar } from "@/components/layout/panel-rol-topbar";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   construirNavegacion,
@@ -24,9 +30,6 @@ import {
   type ContextoNav,
 } from "@/config/navegacion";
 import { ROLES, type NombreRol } from "@/constants/roles";
-import { AdminContextoBar } from "@/features/admin/components/admin-contexto-bar";
-import { DocenteContextoBar } from "@/features/docente/components/docente-contexto-bar";
-import { SelectorEstudiante } from "@/features/tutor/components/selector-estudiante";
 import { limpiarUltimoEstudiante } from "@/features/tutor/actions";
 import {
   escribirColapsado,
@@ -94,7 +97,7 @@ export function PanelShell({
   );
   const pie = useMemo(() => construirPie(rol), [rol]);
 
-  const tituloCabecera =
+  const etiquetaSr =
     titulo ??
     etiquetaDesdeRuta(pathname, rol, ctx) ??
     tituloPorDefecto;
@@ -159,20 +162,12 @@ export function PanelShell({
 
   const cerrarNavMovil = useCallback(() => setNavMovilAbierto(false), []);
 
-  const barraContexto =
-    rol === ROLES.TUTOR ? (
-      <SelectorEstudiante />
-    ) : rol === ROLES.DOCENTE ? (
-      <DocenteContextoBar />
-    ) : rol === ROLES.ADMINISTRADOR ? (
-      <AdminContextoBar />
-    ) : null;
-
   const anchoSidebar = colapsado
     ? "var(--sidebar-width-collapsed)"
     : "var(--sidebar-width-expanded)";
 
   return (
+    <MigasProvider>
     <TooltipProvider>
       <div
         className="isolate min-h-screen overflow-x-hidden bg-background text-foreground lg:grid lg:h-dvh lg:max-h-dvh lg:min-h-0 lg:overflow-hidden"
@@ -202,38 +197,13 @@ export function PanelShell({
         </aside>
 
         <div className="flex min-h-0 min-w-0 flex-col lg:h-full lg:overflow-hidden lg:border-l lg:border-border/60">
-          <header className="z-10 shrink-0 border-b border-border bg-card px-3 py-3 sm:px-5 lg:px-6">
-            <div className="mx-auto flex w-full max-w-7xl flex-col gap-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="icon"
-                  className="shrink-0 lg:hidden"
-                  aria-label="Abrir menú"
-                  onClick={() => setNavMovilAbierto(true)}
-                >
-                  <Menu className="size-5" />
-                </Button>
-                <h1 className="min-w-0 flex-1 truncate text-base font-semibold tracking-tight text-foreground sm:text-lg lg:text-xl">
-                  {tituloCabecera}
-                </h1>
-                <div className="flex shrink-0 items-center gap-2 sm:hidden">
-                  <BarraUtilidades />
-                </div>
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                {barraContexto ? (
-                  <div className="min-w-0 flex-1">{barraContexto}</div>
-                ) : (
-                  <div className="hidden flex-1 sm:block" />
-                )}
-                <div className="hidden shrink-0 items-center sm:flex">
-                  <BarraUtilidades />
-                </div>
-              </div>
-            </div>
-          </header>
+          <BarraSuperior
+            rol={rol}
+            ctx={ctx}
+            etiquetaSr={etiquetaSr}
+            slotRol={<PanelRolTopbar rol={rol} />}
+            onAbrirMenu={() => setNavMovilAbierto(true)}
+          />
 
           <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <div className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-5 sm:py-6 lg:px-6">
@@ -245,8 +215,14 @@ export function PanelShell({
         <Sheet open={navMovilAbierto} onOpenChange={setNavMovilAbierto}>
           <SheetContent
             side="left"
-            className="flex w-[min(100vw-2rem,288px)] flex-col border-0 p-0 pt-[env(safe-area-inset-top)] [&>button]:hidden"
+            className="flex w-[min(100vw-2rem,288px)] flex-col gap-0 border-0 p-0 pt-[env(safe-area-inset-top)] [&>button]:hidden"
           >
+            <SheetHeader className="sr-only">
+              <SheetTitle>Menú de navegación</SheetTitle>
+              <SheetDescription>
+                Secciones y opciones del panel
+              </SheetDescription>
+            </SheetHeader>
             <AppSidebar
               grupos={grupos}
               pie={pie}
@@ -265,5 +241,6 @@ export function PanelShell({
         </Sheet>
       </div>
     </TooltipProvider>
+    </MigasProvider>
   );
 }

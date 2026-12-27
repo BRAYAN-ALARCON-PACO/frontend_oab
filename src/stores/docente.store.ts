@@ -12,7 +12,7 @@ type DocenteState = {
   gestion: number | null;
   curso: CursoDocenteSeleccionado | null;
   idMateria: number | null;
-  /** null = contexto aún no cargado desde DocenteContextoBar */
+  /** null = contexto de cursos aún no cargado */
   esAsesorAlgunCurso: boolean | null;
   setGestion: (gestion: number) => void;
   setCurso: (curso: CursoDocenteSeleccionado | null) => void;
@@ -32,10 +32,12 @@ export const useDocenteStore = create<DocenteState>()(
       setMateria: (idMateria) => set({ idMateria }),
       setEsAsesorAlgunCurso: (valor) => set({ esAsesorAlgunCurso: valor }),
     }),
-    { name: "oab-docente-contexto", partialize: (s) => ({
-        gestion: s.gestion,
+    {
+      name: "oab-docente-contexto",
+      partialize: (s) => ({
         curso: s.curso,
         idMateria: s.idMateria,
-      }) },
+      }),
+    },
   ),
 );

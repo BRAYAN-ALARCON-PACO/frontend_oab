@@ -12,10 +12,18 @@ export interface Rol {
 
 export type CargoAdministrador = "DIRECCION" | "SECRETARIA";
 
+export interface NivelPerfil {
+  idNivel: number;
+  nombre: string;
+  turno: string;
+}
+
 export interface AdministradorPerfil {
   idUsuarioAdministrador: number;
   cargo: CargoAdministrador | string;
   descripcion: string | null;
+  idNivel?: number | null;
+  nivel?: NivelPerfil | null;
 }
 
 export interface DocentePerfil {

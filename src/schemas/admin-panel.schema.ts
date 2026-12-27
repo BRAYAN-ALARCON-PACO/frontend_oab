@@ -3,6 +3,14 @@ import { z } from "zod";
 export const adminContextoSchema = z.object({
   gestionConsultada: z.number(),
   gestionesDisponibles: z.array(z.number()).optional(),
+  miNivel: z
+    .object({
+      idNivel: z.number(),
+      nombre: z.string(),
+      turno: z.string(),
+    })
+    .nullable()
+    .optional(),
   niveles: z.array(
     z.object({
       idNivel: z.number(),

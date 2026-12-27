@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useMigaDinamica } from "@/components/layout/migas-context";
+import { nombreCompletoEstudiante } from "@/features/tutor/lib/estudiante-display";
 import { useEffect } from "react";
 
 import { GuardarUltimoEstudiante } from "@/features/tutor/components/guardar-ultimo-estudiante";
@@ -16,6 +18,10 @@ export function TutorEstudianteScope({
   children: ReactNode;
 }) {
   const setEstudianteActivo = useTutorStore((s) => s.setEstudianteActivo);
+  useMigaDinamica(
+    String(estudiante.idEstudiante),
+    nombreCompletoEstudiante(estudiante),
+  );
 
   useEffect(() => {
     setEstudianteActivo(estudiante);
