@@ -18,7 +18,7 @@ export function LoginFormPanel({ className }: { className?: string }) {
 
       <div className="login-access-card w-full max-w-md p-[1px]">
         <div className="login-access-card-inner rounded-[calc(1rem-1px)] p-6 sm:p-9">
-          <header className="mb-8 space-y-2 text-center sm:text-left">
+          <header className="login-access-header mb-8 space-y-2 text-center sm:text-left">
             <h1 className="login-heading text-2xl font-semibold tracking-tight sm:text-[1.65rem]">
               ¡Te damos la bienvenida!
             </h1>

@@ -567,7 +567,8 @@ html[data-magicui-theme-vt="active"]::view-transition-new(root) {
   font-family: var(--font-login-body), ui-sans-serif, system-ui, sans-serif;
 }
 
-.login-fonts .login-heading {
+.login-fonts .login-heading,
+.login-fonts .login-brand-title {
   font-family: var(--font-login-display), var(--font-login-body), ui-sans-serif,
     sans-serif;
 }
@@ -679,6 +680,10 @@ html.dark .login-hero-bg {
   color: var(--login-text);
 }
 
+.login-brand-title {
+  color: #ffffff;
+}
+
 .login-subheading {
   color: var(--login-text-muted);
 }
@@ -788,5 +793,71 @@ html.dark .login-hero-bg {
 
   .login-submit-btn:hover:not(:disabled) .login-submit-arrow {
     transform: none;
+  }
+}
+
+/* Login escritorio: escala por altura de ventana (sin ocultar contenido) */
+
+.login-orbit-scale-slot {
+  width: 480px;
+  height: 480px;
+}
+
+.login-orbit-scale-inner {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  transform-origin: top center;
+}
+
+@media (min-width: 1024px) and (max-height: 699px) {
+  .login-orbit-scale-slot {
+    width: 384px;
+    height: 384px;
+  }
+
+  .login-orbit-scale-inner {
+    transform: translateX(-50%) scale(0.8);
+  }
+
+  .login-brand-panel {
+    padding: 24px;
+  }
+
+  .login-brand-content {
+    gap: 16px;
+  }
+
+  .login-form-column {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  .login-access-card-inner {
+    padding: 24px;
+  }
+
+  .login-access-header {
+    margin-bottom: 1.25rem;
+  }
+
+  .login-page .login-form-fields > :not(:first-child) {
+    margin-top: 0.875rem;
+  }
+
+  .login-public-link {
+    padding-top: 0;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 559px) {
+  .login-orbit-scale-slot {
+    width: 312px;
+    height: 312px;
+  }
+
+  .login-orbit-scale-inner {
+    transform: translateX(-50%) scale(0.65);
   }
 }

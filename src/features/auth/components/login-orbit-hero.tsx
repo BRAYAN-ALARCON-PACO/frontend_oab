@@ -112,11 +112,13 @@ function OrbitStage({ className }: { className?: string }) {
 export function LoginOrbitHero() {
   return (
     <div
-      className="relative mx-auto w-full max-w-full overflow-hidden"
+      className="relative mx-auto w-full max-w-full overflow-visible"
       aria-hidden
     >
-      <div className="relative mx-auto hidden w-fit lg:block">
-        <OrbitStage />
+      <div className="login-orbit-scale-slot relative mx-auto hidden lg:block">
+        <div className="login-orbit-scale-inner">
+          <OrbitStage />
+        </div>
       </div>
       <div
         className="relative mx-auto lg:hidden"
