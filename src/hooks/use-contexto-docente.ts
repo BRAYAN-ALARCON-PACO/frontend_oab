@@ -5,14 +5,23 @@ import toast from "react-hot-toast";
 
 import { mensajeDesdeApi } from "@/lib/api-error";
 import { fetchDocenteContexto } from "@/services/docente.service";
-import { useDocenteStore } from "@/stores/docente.store";
+import {
+  useDocenteStore,
+  type CursoDocenteOpcion,
+} from "@/stores/docente.store";
 import { usePeriodoStore } from "@/stores/periodo.store";
 
-export function useContextoDocente() {
+export function useContextoDocente(): {
+  cursos: CursoDocenteOpcion[];
+  cargandoCursos: boolean;
+} {
   const gestionPeriodo = usePeriodoStore((s) => s.gestion);
   const curso = useDocenteStore((s) => s.curso);
+  const cursos = useDocenteStore((s) => s.cursos);
+  const esAsesorAlgunCurso = useDocenteStore((s) => s.esAsesorAlgunCurso);
   const setGestion = useDocenteStore((s) => s.setGestion);
   const setCurso = useDocenteStore((s) => s.setCurso);
+  const setCursos = useDocenteStore((s) => s.setCursos);
   const setEsAsesorAlgunCurso = useDocenteStore((s) => s.setEsAsesorAlgunCurso);
 
   useEffect(() => {
@@ -23,6 +32,7 @@ export function useContextoDocente() {
     void (async () => {
       try {
         const ctx = await fetchDocenteContexto(gestionPeriodo);
+        setCursos(ctx.cursos);
         setEsAsesorAlgunCurso(
           ctx.cursos.length > 0 && ctx.cursos.some((c) => c.esAsesor),
         );
@@ -48,5 +58,12 @@ export function useContextoDocente() {
         toast.error(mensajeDesdeApi(e));
       }
     })();
-  }, [gestionPeriodo, curso, setCurso, setEsAsesorAlgunCurso]);
+    // curso omitido a propósito: no re-fetch al cambiar selección manual
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gestionPeriodo, setCurso, setCursos, setEsAsesorAlgunCurso]);
+
+  return {
+    cursos,
+    cargandoCursos: esAsesorAlgunCurso === null && cursos.length === 0,
+  };
 }

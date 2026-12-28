@@ -11,7 +11,7 @@ export function IndicadorNivel({ className }: { className?: string }) {
     return (
       <span
         className={cn(
-          "inline-flex shrink-0 items-center rounded-full border border-destructive/30 bg-destructive/5 px-2.5 py-1 text-xs font-medium text-destructive",
+          "inline-flex shrink-0 items-center rounded-full border border-destructive/30 bg-destructive/5 px-3.5 py-1.5 text-sm font-medium text-destructive sm:text-base",
           className,
         )}
       >
@@ -23,7 +23,7 @@ export function IndicadorNivel({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex max-w-[min(100%,14rem)] shrink-0 items-center truncate rounded-full border border-border/80 bg-muted/40 px-2.5 py-1 text-xs font-medium",
+        "inline-flex max-w-[min(100%,14rem)] shrink-0 items-center truncate rounded-full border border-border/80 bg-muted/40 px-3.5 py-1.5 text-sm font-semibold sm:text-base",
         className,
       )}
       title={nivel.nombre}

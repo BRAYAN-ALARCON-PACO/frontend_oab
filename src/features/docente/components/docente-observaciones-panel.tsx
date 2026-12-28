@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { DocenteEstudianteMateriaSelect } from "@/features/docente/components/docente-estudiante-materia-select";
 import { DocenteMateriaSelect } from "@/features/docente/components/docente-materia-context-select";
 import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
+import { FiltroCursoDocente } from "@/features/docente/components/filtro-curso-docente";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
+import { useContextoDocente } from "@/hooks/use-contexto-docente";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import {
   crearObservacionDocente,
@@ -27,6 +29,7 @@ function nombreEstudiante(obs: {
 }
 
 export function DocenteObservacionesPanel() {
+  useContextoDocente();
   const usuario = useAuthStore((s) => s.usuario);
   const gestion = useDocenteStore((s) => s.gestion);
   const curso = useDocenteStore((s) => s.curso);
@@ -85,6 +88,7 @@ export function DocenteObservacionesPanel() {
       <DocenteSectionHeader
         title="Observaciones"
         subtitle="Reconocimientos y seguimiento conductual"
+        filtros={<FiltroCursoDocente />}
       />
       <Input
         placeholder="Buscar por estudiante…"

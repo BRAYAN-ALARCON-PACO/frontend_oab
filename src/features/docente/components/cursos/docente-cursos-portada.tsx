@@ -2,7 +2,9 @@
 
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { Button } from "@/components/ui/button";
+import { FiltroCursoDocente } from "@/features/docente/components/filtro-curso-docente";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
+import { useContextoDocente } from "@/hooks/use-contexto-docente";
 import {
   buildCursosHref,
 } from "@/features/docente/components/cursos/docente-cursos-query";
@@ -24,7 +26,9 @@ type Fila = {
 };
 
 export function DocenteCursosPortada() {
+  useContextoDocente();
   const gestion = useDocenteStore((s) => s.gestion);
+  const cursoSel = useDocenteStore((s) => s.curso);
   const [loading, setLoading] = useState(true);
   const [trimestres, setTrimestres] = useState<
     { idTrimestre: number; numero: number }[]
@@ -70,12 +74,22 @@ export function DocenteCursosPortada() {
     return map;
   }, [trimestres]);
 
+  const filasVisibles = useMemo(() => {
+    if (!cursoSel) return filas;
+    return filas.filter(
+      (f) =>
+        f.idGrado === cursoSel.idGrado &&
+        f.idParalelo === cursoSel.idParalelo,
+    );
+  }, [cursoSel, filas]);
+
   return (
     <div className="space-y-6">
       <DocenteSectionHeader
         eyebrow="Mis cursos"
         title="Planilla por curso y área"
         subtitle="Elige asistencia, libreta trimestral o boletín anual para cada asignación"
+        filtros={<FiltroCursoDocente />}
         badge={
           <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-200">
             Gestión {gestion ?? "—"}
@@ -100,14 +114,14 @@ export function DocenteCursosPortada() {
                   Cargando asignaciones…
                 </td>
               </tr>
-            ) : filas.length === 0 ? (
+            ) : filasVisibles.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-4 py-8 text-muted-foreground">
                   No hay cursos asignados en esta gestión.
                 </td>
               </tr>
             ) : (
-              filas.map((f) => (
+              filasVisibles.map((f) => (
                 <tr
                   key={`${f.idGrado}-${f.idParalelo}-${f.idMateria}`}
                   className="border-b border-white/5 transition-colors hover:bg-white/[0.03]"

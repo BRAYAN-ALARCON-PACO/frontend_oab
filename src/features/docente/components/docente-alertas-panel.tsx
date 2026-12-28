@@ -1,14 +1,16 @@
 "use client";
 
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DocenteEstudianteMateriaSelect } from "@/features/docente/components/docente-estudiante-materia-select";
 import { DocenteMateriaSelect } from "@/features/docente/components/docente-materia-context-select";
 import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
+import { FiltroCursoDocente } from "@/features/docente/components/filtro-curso-docente";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
+import { useContextoDocente } from "@/hooks/use-contexto-docente";
 import { useEstudiantesMateriaDocente } from "@/features/docente/hooks/use-estudiantes-materia-docente";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import type { docenteAlertasMateriaSchema } from "@/schemas/docente-panel.schema";
@@ -41,15 +43,22 @@ export function DocenteAlertasPanel() {
 }
 
 function DocenteAlertasPanelInner() {
+  useContextoDocente();
   const { ref, limpiar } = useReferenciaDestacada();
   const gestion = useDocenteStore((s) => s.gestion);
   const curso = useDocenteStore((s) => s.curso);
+  const setCurso = useDocenteStore((s) => s.setCurso);
   const [idMateria, setIdMateria] = useState<number | null>(
     useDocenteStore.getState().idMateria,
   );
   const [items, setItems] = useState<AlertaItem[]>([]);
   const [listo, setListo] = useState(false);
   const [idInscripcion, setIdInscripcion] = useState<number | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => setCurso(null), 0);
+    return () => window.clearTimeout(t);
+  }, [setCurso]);
+
   const [form, setForm] = useState({
     motivo: "",
     nivel: "2",
@@ -127,7 +136,11 @@ function DocenteAlertasPanelInner() {
   return (
     <div className="space-y-6">
       <AvisoReferenciaAusente visible={avisoAusente} onDescartar={limpiar} />
-      <DocenteSectionHeader title="Alertas" subtitle="Seguimiento académico activo" />
+      <DocenteSectionHeader
+        title="Alertas"
+        subtitle="Seguimiento académico activo"
+        filtros={<FiltroCursoDocente permitirTodos />}
+      />
       <DocenteMateriaSelect value={idMateria} onChange={setIdMateria} />
       <div className="glass-card space-y-4 rounded-2xl border p-4">
         <p className="text-sm font-medium">Nueva alerta</p>

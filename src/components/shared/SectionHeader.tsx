@@ -5,12 +5,14 @@ export function SectionHeader({
   title,
   subtitle,
   badge,
+  filtros,
   className,
 }: {
   eyebrow?: string;
   title: string;
   subtitle?: string;
   badge?: React.ReactNode;
+  filtros?: React.ReactNode;
   className?: string;
 }) {
   return (
@@ -19,6 +21,7 @@ export function SectionHeader({
       subtitulo={subtitle}
       eyebrow={eyebrow}
       acciones={badge}
+      filtros={filtros}
       className={className}
     />
   );

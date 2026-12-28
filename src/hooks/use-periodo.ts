@@ -7,6 +7,8 @@ import { usePeriodoStore } from "@/stores/periodo.store";
 export function usePeriodo() {
   const gestion = usePeriodoStore((s) => s.gestion);
   const trimestre = usePeriodoStore((s) => s.trimestre);
+  const enFechas = usePeriodoStore((s) => s.enFechas);
+  const ultimoTrimestre = usePeriodoStore((s) => s.ultimoTrimestre);
   const cargando = usePeriodoStore((s) => s.cargando);
   const cargar = usePeriodoStore((s) => s.cargar);
 
@@ -34,5 +36,5 @@ export function usePeriodo() {
     };
   }, []);
 
-  return { gestion, trimestre, cargando };
+  return { gestion, trimestre, enFechas, ultimoTrimestre, cargando };
 }

@@ -17,6 +17,8 @@ type PeriodoState = PeriodoActual & {
 export const usePeriodoStore = create<PeriodoState>((set, get) => ({
   gestion: new Date().getFullYear(),
   trimestre: null,
+  enFechas: false,
+  ultimoTrimestre: null,
   cargadoEn: null,
   diaCivil: null,
   cargando: false,
@@ -37,6 +39,8 @@ export const usePeriodoStore = create<PeriodoState>((set, get) => ({
       set({
         gestion: data.gestion,
         trimestre: data.trimestre,
+        enFechas: data.enFechas,
+        ultimoTrimestre: data.ultimoTrimestre,
         cargadoEn: Date.now(),
         diaCivil: new Date().toDateString(),
         cargando: false,

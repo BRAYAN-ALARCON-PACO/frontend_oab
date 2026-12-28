@@ -24,6 +24,12 @@ export function formatearFechaCorta(fechaIso: string): string {
   return format(fecha, "dd/MM/yyyy", { locale: es });
 }
 
+/** Ej.: "2 dic" para títulos de periodo */
+export function formatearDiaMesCorto(fechaIso: string): string {
+  const fecha = parseISO(fechaIso);
+  return format(fecha, "d MMM", { locale: es }).replace(/\.$/, "");
+}
+
 export function formatearFechaAnuncio(fechaIso: string, hora?: string): string {
   const fecha = formatearFechaCorta(fechaIso);
   if (!hora) return fecha;

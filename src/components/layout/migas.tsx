@@ -59,7 +59,8 @@ export function Migas({
                   <span
                     className={cn(
                       "truncate",
-                      esPaginaActual && "font-medium text-foreground",
+                      esPaginaActual &&
+                        "text-base font-semibold text-foreground",
                     )}
                     aria-current={esPaginaActual ? "page" : undefined}
                   >

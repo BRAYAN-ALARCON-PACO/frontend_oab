@@ -1,6 +1,9 @@
 "use client";
 
+import { Calendar } from "lucide-react";
+
 import { usePeriodo } from "@/hooks/use-periodo";
+import { formatearDiaMesCorto } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 const ORDINALES: Record<number, string> = {
@@ -9,22 +12,23 @@ const ORDINALES: Record<number, string> = {
   3: "3.er",
 };
 
-function etiquetaTrimestre(numero: number, fechaIni: string, fechaFin: string) {
-  const ord = ORDINALES[numero] ?? `${numero}.º`;
-  return {
-    corto: `${ord} trimestre`,
-    aria: `${ord} trimestre, del ${fechaIni} al ${fechaFin}`,
-  };
+function ordinalTrimestre(numero: number) {
+  return ORDINALES[numero] ?? `${numero}.º`;
 }
 
 export function IndicadorPeriodo({ className }: { className?: string }) {
-  const { gestion, trimestre, cargando } = usePeriodo();
+  const { gestion, trimestre, enFechas, ultimoTrimestre, cargando } =
+    usePeriodo();
 
-  if (cargando && trimestre == null) {
+  const pillBase =
+    "inline-flex max-w-full shrink-0 items-stretch overflow-hidden rounded-full border border-border/80 text-sm font-medium sm:text-base";
+
+  if (cargando && trimestre == null && ultimoTrimestre == null) {
     return (
       <span
         className={cn(
-          "inline-block h-7 w-28 shrink-0 animate-pulse rounded-full bg-muted",
+          pillBase,
+          "h-10 w-[min(100%,18rem)] animate-pulse bg-muted/50 px-3.5",
           className,
         )}
         aria-hidden
@@ -32,36 +36,55 @@ export function IndicadorPeriodo({ className }: { className?: string }) {
     );
   }
 
-  const trim =
-    trimestre != null
-      ? etiquetaTrimestre(
-          trimestre.numero,
-          trimestre.fechaIni,
-          trimestre.fechaFin,
-        )
-      : null;
+  let segmento2: string;
+  let segmento2Class = "text-foreground";
+  let ariaExtra = "";
+
+  if (trimestre != null) {
+    const ord = ordinalTrimestre(trimestre.numero);
+    segmento2 = `${ord} trimestre`;
+    if (!enFechas) {
+      segmento2 += " · fuera de fechas";
+      segmento2Class = "text-amber-700 dark:text-amber-400";
+    }
+    ariaExtra = `, ${segmento2}`;
+  } else {
+    segmento2 = "Fuera de trimestre";
+    segmento2Class = "text-muted-foreground";
+    if (ultimoTrimestre) {
+      const ord = ordinalTrimestre(ultimoTrimestre.numero);
+      const cierre = formatearDiaMesCorto(ultimoTrimestre.fechaFin);
+      ariaExtra = `. Último: ${ord} trimestre (cerró el ${cierre})`;
+    }
+  }
+
+  const ariaLabel = `Gestión ${gestion}${ariaExtra}`;
+  const title =
+    trimestre == null && ultimoTrimestre
+      ? `Último: ${ordinalTrimestre(ultimoTrimestre.numero)} trimestre (cerró el ${formatearDiaMesCorto(ultimoTrimestre.fechaFin)})`
+      : undefined;
 
   return (
     <span
-      className={cn(
-        "inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-muted/40 px-2.5 py-1 text-xs font-medium text-foreground",
-        className,
-      )}
-      aria-label={
-        trim
-          ? `Gestión ${gestion}. ${trim.aria}`
-          : `Gestión ${gestion}, sin trimestre activo`
-      }
+      className={cn(pillBase, className)}
+      aria-label={ariaLabel}
+      title={title}
     >
-      <span className="text-muted-foreground">{gestion}</span>
-      {trim ? (
-        <>
-          <span className="text-muted-foreground" aria-hidden>
-            ·
-          </span>
-          <span className="truncate">{trim.corto}</span>
-        </>
-      ) : null}
+      <span className="inline-flex items-center gap-1.5 bg-muted/40 px-3.5 py-1.5 text-foreground">
+        <Calendar className="size-4 shrink-0 sm:size-5" aria-hidden />
+        <span>
+          Gestión{" "}
+          <span className="font-semibold tabular-nums">{gestion}</span>
+        </span>
+      </span>
+      <span
+        className={cn(
+          "inline-flex items-center border-l border-border/80 bg-card/80 px-3.5 py-1.5",
+          segmento2Class,
+        )}
+      >
+        <span className="truncate">{segmento2}</span>
+      </span>
     </span>
   );
 }

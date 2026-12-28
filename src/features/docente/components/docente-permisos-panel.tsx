@@ -6,7 +6,9 @@ import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
+import { FiltroCursoDocente } from "@/features/docente/components/filtro-curso-docente";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
+import { useContextoDocente } from "@/hooks/use-contexto-docente";
 import {
   fechaHoyLaPaz,
   rangoMesActualLaPaz,
@@ -106,6 +108,7 @@ export function DocentePermisosPanel() {
 }
 
 function DocentePermisosPanelInner() {
+  useContextoDocente();
   const { ref, limpiar } = useReferenciaDestacada();
   const gestion = useDocenteStore((s) => s.gestion);
   const curso = useDocenteStore((s) => s.curso);
@@ -181,6 +184,7 @@ function DocentePermisosPanelInner() {
       <DocenteSectionHeader
         title="Permisos de asistencia"
         subtitle={`${tituloCurso} · Solo aprobados · ${subtituloFiltro}`}
+        filtros={<FiltroCursoDocente />}
       />
       <div className="space-y-3 rounded-xl border p-4">
         <p className="text-sm font-medium">Vista rápida</p>

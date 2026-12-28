@@ -22,6 +22,7 @@ type PeticionConfig = {
   body?: unknown;
   formData?: FormData;
   _retry?: boolean;
+  signal?: AbortSignal;
 };
 
 let refreshEnCurso = false;
@@ -70,6 +71,7 @@ async function peticionSinInterceptores<T>(
     method: config.method,
     headers: headersJson(!config.formData),
     credentials: "include",
+    signal: config.signal,
     body:
       config.formData ??
       (config.body !== undefined ? JSON.stringify(config.body) : undefined),
@@ -88,6 +90,9 @@ async function peticion<T>(config: PeticionConfig): Promise<{ data: T }> {
   try {
     return await peticionSinInterceptores<T>(config);
   } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error;
+    }
     if (!(error instanceof ApiClientError)) {
       throw error;
     }
@@ -172,8 +177,8 @@ async function reintentarTrasRefresh<T>(
 }
 
 export const api = {
-  get<T>(path: string) {
-    return peticion<T>({ method: "GET", path });
+  get<T>(path: string, init?: { signal?: AbortSignal }) {
+    return peticion<T>({ method: "GET", path, signal: init?.signal });
   },
   post<T>(path: string, body?: unknown) {
     return peticion<T>({ method: "POST", path, body });

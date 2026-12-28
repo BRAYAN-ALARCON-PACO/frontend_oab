@@ -1,9 +1,17 @@
 "use client";
 
 import { KeyRound, Pencil, Plus } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
+
+import {
+  propsReferencia,
+  ReferenciaDestacadaSuspense,
+  useDestacarReferencia,
+  useReferenciaDestacada,
+} from "@/features/notificacion/lib/referencia-destacada";
 
 import { ResetPasswordModal } from "@/features/admin/usuarios/reset-password-modal";
 import { UsuarioFormModal } from "@/features/admin/usuarios/usuario-form-modal";
@@ -31,6 +39,16 @@ import { useAuthStore } from "@/stores/auth.store";
 type FiltroRol = "todos" | NombreRol;
 
 export function UsuariosPanel() {
+  return (
+    <ReferenciaDestacadaSuspense>
+      <UsuariosPanelInner />
+    </ReferenciaDestacadaSuspense>
+  );
+}
+
+function UsuariosPanelInner() {
+  const searchParams = useSearchParams();
+  const { ref, limpiar } = useReferenciaDestacada();
   const [usuarios, setUsuarios] = useState<UsuarioPublico[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtroRol, setFiltroRol] = useState<FiltroRol>("todos");
@@ -63,13 +81,24 @@ export function UsuariosPanel() {
 
   useCargarDatos(cargar, [cargar]);
 
+  const qUrl = searchParams.get("q") ?? "";
+  const textoBusqueda = busqueda.trim() ? busqueda : qUrl;
+
   const filtrados = useMemo(() => {
     return usuarios.filter((u) => {
       const rol = normalizarNombreRol(u.rol?.nombre ?? null);
       if (filtroRol !== "todos" && rol !== filtroRol) return false;
-      return coincideBusquedaUsuario(u, busqueda);
+      return coincideBusquedaUsuario(u, textoBusqueda);
     });
-  }, [usuarios, filtroRol, busqueda]);
+  }, [usuarios, filtroRol, textoBusqueda]);
+
+  useDestacarReferencia({
+    ref,
+    items: filtrados,
+    cargado: !loading,
+    getId: (u) => u.idUsuario,
+    limpiar,
+  });
 
   const abrirCrear = () => {
     setModo("crear");
@@ -220,7 +249,11 @@ export function UsuariosPanel() {
                   </tr>
                 ) : (
                   filtrados.map((u) => (
-                    <tr key={u.idUsuario} className="border-t border-border/70">
+                    <tr
+                      key={u.idUsuario}
+                      className="border-t border-border/70"
+                      {...propsReferencia(u.idUsuario)}
+                    >
                       <td className="px-4 py-3">
                         <div className="font-medium">{nombreCompleto(u)}</div>
                         <div className="text-xs text-muted-foreground">@{u.username}</div>

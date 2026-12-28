@@ -92,14 +92,16 @@ export function SelectorEstudiante() {
   );
 
   const prefijo = (
-    <span className="shrink-0 text-xs text-muted-foreground">Viendo a:</span>
+    <span className="shrink-0 text-sm font-medium text-muted-foreground sm:text-base">
+      Viendo a:
+    </span>
   );
 
   return (
   <div className="flex w-full min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
     {prefijo}
     {estudiantes.length === 1 && estudiante ? (
-      <span className="truncate text-sm font-medium">{etiqueta}</span>
+      <span className="truncate text-sm font-medium sm:text-base">{etiqueta}</span>
     ) : (
     <>
       <div className="hidden min-w-0 sm:block">
@@ -108,8 +110,7 @@ export function SelectorEstudiante() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="max-w-xs justify-between gap-2"
+              className="h-10 max-w-xs justify-between gap-2 text-sm sm:text-base"
               aria-label="Cambiar estudiante supervisado"
               disabled={loading || estudiantes.length === 0}
             >

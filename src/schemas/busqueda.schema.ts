@@ -7,6 +7,7 @@ export const resultadoBusquedaUsuarioSchema = z.object({
   materno: z.string().nullable(),
   username: z.string(),
   rol: z.string().nullable(),
+  estado: z.boolean().optional(),
 });
 
 export const resultadosBusquedaUsuariosSchema = z.array(

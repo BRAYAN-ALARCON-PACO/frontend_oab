@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
+import { FiltroCursoDocente } from "@/features/docente/components/filtro-curso-docente";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
+import { useContextoDocente } from "@/hooks/use-contexto-docente";
 import { EstadisticaNeon } from "@/features/estudiante/components/ui/estadistica-neon";
 import { fetchDocenteConsejo } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
@@ -11,7 +13,9 @@ import { mensajeDesdeApi } from "@/lib/api-error";
 import toast from "react-hot-toast";
 
 export function DocenteConsejoPanel() {
+  useContextoDocente();
   const gestion = useDocenteStore((s) => s.gestion);
+  const curso = useDocenteStore((s) => s.curso);
   const [data, setData] = useState<Awaited<ReturnType<typeof fetchDocenteConsejo>> | null>(
     null,
   );
@@ -27,13 +31,18 @@ export function DocenteConsejoPanel() {
   }, [gestion]);
 
   const reporte = data?.reportes[0];
-  const casos = data?.casos ?? [];
+  const casos = (data?.casos ?? []).filter((c) => {
+    if (!curso || !c.curso) return true;
+    const etiqueta = `${c.curso.grado} ${c.curso.paralelo}`.trim();
+    return etiqueta === curso.label;
+  });
 
   return (
     <div className="space-y-6">
       <DocenteSectionHeader
         title="Consejo de curso"
         subtitle="Estudiantes con promedio bajo 45 en alguna materia"
+        filtros={<FiltroCursoDocente />}
       />
       {!reporte ? (
         <div className="glass-card rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">

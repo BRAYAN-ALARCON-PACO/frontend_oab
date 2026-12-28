@@ -8,23 +8,52 @@ import {
 } from "@/features/docente/components/cursos/docente-cursos-query";
 import { DocenteCursosPortada } from "@/features/docente/components/cursos/docente-cursos-portada";
 import { DocenteCursosTrimestreVista } from "@/features/docente/components/cursos/docente-cursos-trimestre-vista";
+import { DocenteEstudiantesPanel } from "@/features/docente/components/docente-estudiantes-panel";
+import { parsearCursoQuery } from "@/features/docente/lib/parsear-curso-query";
+import { useContextoDocente } from "@/hooks/use-contexto-docente";
 import { fetchDocenteContexto } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
-function vistaDesdeParams(params: URLSearchParams): DocenteCursosVista {
+function vistaDesdeParams(params: URLSearchParams): DocenteCursosVista | "estudiantes" {
   const raw = params.get("vista");
+  if (raw === "estudiantes") return "estudiantes";
   if (raw === "asistencia" || raw === "trim" || raw === "boletin") return raw;
   return "portada";
 }
 
 export function DocenteCursosHub() {
+  useContextoDocente();
   const router = useRouter();
   const params = useSearchParams();
   const gestion = useDocenteStore((s) => s.gestion);
   const curso = useDocenteStore((s) => s.curso);
+  const cursos = useDocenteStore((s) => s.cursos);
+  const setCurso = useDocenteStore((s) => s.setCurso);
   const idMateria = useDocenteStore((s) => s.idMateria);
+
+  useEffect(() => {
+    const parsed = parsearCursoQuery(params.get("curso"));
+    if (!parsed || cursos.length === 0) return;
+    const match = cursos.find(
+      (c) =>
+        c.idGrado === parsed.idGrado && c.idParalelo === parsed.idParalelo,
+    );
+    if (!match) return;
+    if (
+      curso?.idGrado === match.idGrado &&
+      curso?.idParalelo === match.idParalelo
+    ) {
+      return;
+    }
+    setCurso({
+      idGrado: match.idGrado,
+      idParalelo: match.idParalelo,
+      label: `${match.grado} ${match.paralelo}`,
+      esAsesor: match.esAsesor,
+    });
+  }, [cursos, curso?.idGrado, curso?.idParalelo, params, setCurso]);
 
   useEffect(() => {
     const seccion = params.get("seccion");
@@ -68,6 +97,10 @@ export function DocenteCursosHub() {
 
   const vista = vistaDesdeParams(params);
   const ids = idsDesdeSearchParams(params);
+
+  if (vista === "estudiantes") {
+    return <DocenteEstudiantesPanel />;
+  }
 
   if (vista === "asistencia") {
     if (ids.idGrado == null || ids.idParalelo == null) {

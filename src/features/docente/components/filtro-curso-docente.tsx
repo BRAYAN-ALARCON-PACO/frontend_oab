@@ -1,38 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-import { fetchDocenteContexto } from "@/services/docente.service";
+import { useContextoDocente } from "@/hooks/use-contexto-docente";
 import { useDocenteStore } from "@/stores/docente.store";
-import { usePeriodoStore } from "@/stores/periodo.store";
 import { cn } from "@/lib/utils";
 
-type CursoOpt = {
-  idGrado: number;
-  idParalelo: number;
-  grado: string;
-  paralelo: string;
-  esAsesor: boolean;
-};
-
-export function FiltroCursoDocente({ className }: { className?: string }) {
-  const gestion = usePeriodoStore((s) => s.gestion);
+export function FiltroCursoDocente({
+  className,
+  permitirTodos = false,
+}: {
+  className?: string;
+  permitirTodos?: boolean;
+}) {
+  const { cursos } = useContextoDocente();
   const curso = useDocenteStore((s) => s.curso);
   const setCurso = useDocenteStore((s) => s.setCurso);
-  const [cursos, setCursos] = useState<CursoOpt[]>([]);
 
-  useEffect(() => {
-    void (async () => {
-      const ctx = await fetchDocenteContexto(gestion);
-      setCursos(ctx.cursos);
-    })();
-  }, [gestion]);
-
-  if (cursos.length <= 1 && curso) {
+  if (cursos.length <= 1 && curso && !permitirTodos) {
     return (
       <span
         className={cn(
-          "inline-flex shrink-0 items-center rounded-full border border-border/80 bg-muted/40 px-2.5 py-1 text-xs font-medium",
+          "inline-flex shrink-0 items-center rounded-full border border-border/80 bg-muted/40 px-3.5 py-1.5 text-sm font-medium sm:text-base",
           className,
         )}
       >
@@ -41,19 +28,30 @@ export function FiltroCursoDocente({ className }: { className?: string }) {
     );
   }
 
+  const valorSelect = curso
+    ? `${curso.idGrado}:${curso.idParalelo}`
+    : permitirTodos
+      ? "__todos__"
+      : "";
+
   return (
     <label
       className={cn(
-        "flex min-w-0 items-center gap-2 text-xs sm:text-sm",
+        "flex min-w-0 items-center gap-2 text-sm sm:text-base",
         className,
       )}
     >
-      <span className="shrink-0 text-muted-foreground">Curso</span>
+      <span className="shrink-0 font-medium text-muted-foreground">Curso</span>
       <select
-        className="max-w-[min(100%,12rem)] truncate rounded-lg border border-border bg-background px-2 py-1.5 text-xs sm:text-sm"
-        value={curso ? `${curso.idGrado}:${curso.idParalelo}` : ""}
+        className="h-10 max-w-[min(100%,14rem)] truncate rounded-lg border border-border bg-background px-3 text-sm sm:text-base"
+        value={valorSelect}
         onChange={(e) => {
-          const [idGrado, idParalelo] = e.target.value.split(":").map(Number);
+          const v = e.target.value;
+          if (v === "__todos__") {
+            setCurso(null);
+            return;
+          }
+          const [idGrado, idParalelo] = v.split(":").map(Number);
           const c = cursos.find(
             (x) => x.idGrado === idGrado && x.idParalelo === idParalelo,
           );
@@ -66,6 +64,9 @@ export function FiltroCursoDocente({ className }: { className?: string }) {
           });
         }}
       >
+        {permitirTodos ? (
+          <option value="__todos__">Todos mis cursos</option>
+        ) : null}
         {cursos.map((c) => (
           <option
             key={`${c.idGrado}:${c.idParalelo}`}
