@@ -191,6 +191,15 @@
   --shadow-card: 0 12px 40px -16px rgb(10 26 58 / 0.18);
   --shadow-float: 0 18px 50px -20px rgb(10 26 58 / 0.35);
   --shadow-glass: 0 20px 50px -24px rgb(10 26 58 / 0.28);
+  --animate-orbit: orbit calc(var(--duration)*1s) linear infinite;
+  @keyframes orbit {
+  0% {
+    transform: rotate(calc(var(--angle) * 1deg)) translateY(calc(var(--radius) * 1px)) rotate(calc(var(--angle) * -1deg));
+    }
+  100% {
+    transform: rotate(calc(var(--angle) * 1deg + 360deg)) translateY(calc(var(--radius) * 1px)) rotate(calc((var(--angle) * -1deg) - 360deg));
+    }
+  }
 }
 
 @utility glass-card {
@@ -550,4 +559,106 @@ html[data-magicui-theme-vt="active"]::view-transition-new(root) {
       0 0 0 4px color-mix(in srgb, #0ea5e9 30%, transparent),
       0 0 0 2px #0ea5e9;
   }
+}
+
+/* —— Login (tema claro forzado en formulario) —— */
+
+.login-hero-bg {
+  background: linear-gradient(160deg, #081626 0%, #0f2238 42%, #142d50 100%);
+}
+
+.login-hero-bg::before,
+.login-hero-bg::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+
+.login-hero-bg::before {
+  opacity: 0.45;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, #8bc6f0 18%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 22px 22px;
+}
+
+.login-hero-bg::after {
+  opacity: 0.35;
+  background-image:
+    linear-gradient(color-mix(in srgb, #8bc6f0 10%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, #8bc6f0 10%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 25%, transparent 72%);
+}
+
+.login-scope,
+html.dark .login-scope {
+  --background: #f4f7fb;
+  --foreground: #172536;
+  --card: #ffffff;
+  --card-foreground: #172536;
+  --border: #d8e0e9;
+  --input: #d8e0e9;
+  --muted-foreground: #637386;
+  --primary: #1f67a8;
+  --primary-foreground: #ffffff;
+  --ring: #a9d5f2;
+  color: #172536;
+}
+
+.login-scope [data-slot="input"] {
+  border-color: #d8e0e9 !important;
+  background-color: #ffffff !important;
+  color: #172536 !important;
+}
+
+.login-scope [data-slot="input"]::placeholder {
+  color: #637386 !important;
+}
+
+.login-scope [data-slot="input"]:focus-visible {
+  border-color: #1f67a8 !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #a9d5f2 55%, transparent) !important;
+}
+
+.login-scope label {
+  color: #172536 !important;
+}
+
+.login-scope button[type="submit"] {
+  background-color: #1f67a8 !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+.login-scope button[type="submit"]:hover:not(:disabled) {
+  background-color: #174f84 !important;
+}
+
+.login-scope button[type="submit"]:focus-visible {
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 4px #1f67a8,
+    0 0 0 6px color-mix(in srgb, #a9d5f2 65%, transparent) !important;
+}
+
+.login-scope .login-field-error,
+.login-scope p.text-xs.text-red-600,
+.login-scope p.text-xs.dark\:text-red-400 {
+  color: #b4232f !important;
+}
+
+.login-scope .login-public-link {
+  color: #637386 !important;
+}
+
+.login-scope .login-public-link a {
+  color: #1f67a8 !important;
+}
+
+.login-scope button[type="button"].absolute {
+  color: #637386 !important;
 }

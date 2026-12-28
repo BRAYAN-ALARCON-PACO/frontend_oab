@@ -52,7 +52,7 @@ export function LoginForm() {
         <Label htmlFor="username">Usuario</Label>
         <Input id="username" autoComplete="username" {...form.register("username")} />
         {form.formState.errors.username ? (
-          <p className="text-xs text-red-600">{form.formState.errors.username.message}</p>
+          <p className="login-field-error text-xs">{form.formState.errors.username.message}</p>
         ) : null}
       </div>
 
@@ -68,7 +68,7 @@ export function LoginForm() {
         {loading ? "Ingresando…" : "Ingresar"}
       </Button>
 
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="login-public-link text-center text-xs">
         <Link href="/" className="underline underline-offset-2">
           Volver al sitio público
         </Link>

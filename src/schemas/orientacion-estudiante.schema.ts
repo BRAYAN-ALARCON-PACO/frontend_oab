@@ -88,12 +88,13 @@ export const resultadosOrientacionSchema = z.object({
 export const informeVocacionalEstudianteSchema = z.object({
   idInforme: z.number(),
   fecha: z.string(),
+  fechaAprobacion: z.string().nullable(),
   estado: z.string(),
   resultados: z.unknown().nullable(),
   contenido: z.string().nullable(),
   urlPdf: z.string().nullable(),
   idUsuarioEstudiante: z.number(),
-  idUsuarioAdministrador: z.number().nullable(),
+  idUsuarioPsicologo: z.number().nullable(),
 });
 
 export const miInformeVocacionalSchema = z.object({
