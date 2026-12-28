@@ -13,6 +13,10 @@ type PasswordFieldProps = {
   label: string;
   error?: string;
   className?: string;
+  leadingIcon?: React.ReactNode;
+  inputClassName?: string;
+  errorClassName?: string;
+  labelClassName?: string;
 } & React.ComponentProps<"input">;
 
 export function PasswordField({
@@ -20,20 +24,31 @@ export function PasswordField({
   label,
   error,
   className,
+  leadingIcon,
+  inputClassName,
+  errorClassName,
+  labelClassName,
   ...props
 }: PasswordFieldProps) {
   const [visible, setVisible] = React.useState(false);
 
   return (
     <div className={cn("space-y-1.5", className)}>
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className={labelClassName}>
+        {label}
+      </Label>
       <div className="relative">
+        {leadingIcon ? (
+          <span className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-muted-foreground">
+            {leadingIcon}
+          </span>
+        ) : null}
         <Input
           id={id}
           type={visible ? "text" : "password"}
           autoComplete={props.autoComplete}
           aria-invalid={!!error}
-          className="pr-11"
+          className={cn(leadingIcon && "pl-11", "pr-11", inputClassName)}
           {...props}
         />
         <Button
@@ -47,7 +62,16 @@ export function PasswordField({
           {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </Button>
       </div>
-      {error ? <p className="text-xs text-red-600 dark:text-red-400">{error}</p> : null}
+      {error ? (
+        <p
+          className={cn(
+            "text-xs text-red-600 dark:text-red-400",
+            errorClassName,
+          )}
+        >
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

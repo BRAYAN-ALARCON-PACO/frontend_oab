@@ -41,9 +41,12 @@ export function middleware(request: NextRequest) {
 
   if (!access && !refresh) {
     const destino = request.nextUrl.clone();
+    const nextRuta =
+      request.nextUrl.pathname + request.nextUrl.search;
     destino.pathname = "/login";
+    destino.search = "";
     if (pathname !== "/login") {
-      destino.searchParams.set("next", pathname);
+      destino.searchParams.set("next", nextRuta);
     }
     return NextResponse.redirect(destino);
   }

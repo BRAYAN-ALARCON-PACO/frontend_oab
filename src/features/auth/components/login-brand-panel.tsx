@@ -24,7 +24,7 @@ export function LoginBrandPanel({ className }: { className?: string }) {
       <div className="relative z-10 flex w-full flex-col items-center gap-4 lg:gap-6">
         <LoginOrbitHero />
         <div className="max-w-md space-y-2 px-2">
-          <p className="font-display text-lg font-semibold leading-snug text-white sm:text-xl lg:text-2xl">
+          <p className="login-heading text-lg font-semibold leading-snug text-white sm:text-xl lg:text-2xl">
             {site.name}
           </p>
           <p className="text-sm text-[#A9D5F2]/85 sm:text-base">{site.motto}</p>
