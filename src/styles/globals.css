@@ -851,7 +851,7 @@ html.dark .login-hero-bg {
   }
 }
 
-@media (min-width: 1024px) and (max-height: 559px) {
+@media (min-width: 1024px) and (max-height: 560px) {
   .login-orbit-scale-slot {
     width: 312px;
     height: 312px;
