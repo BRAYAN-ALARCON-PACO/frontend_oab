@@ -1,7 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Loader2, Lock, User } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Loader2,
+  Lock,
+  Shield,
+  User,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,6 +26,15 @@ import { authService } from "@/services/auth.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { cn } from "@/lib/utils";
 
+function FieldError({ message }: { message: string }) {
+  return (
+    <p className="login-field-error flex items-start gap-1.5 text-xs" role="alert">
+      <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+      <span>{message}</span>
+    </p>
+  );
+}
+
 export function LoginForm() {
   const router = useRouter();
   const setSession = useAuthStore((s) => s.setSession);
@@ -26,7 +43,11 @@ export function LoginForm() {
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { username: "", password: "" },
+    mode: "onTouched",
   });
+
+  const usernameError = form.formState.errors.username?.message;
+  const passwordError = form.formState.errors.password?.message;
 
   const onSubmit = form.handleSubmit(async (values) => {
     setLoading(true);
@@ -50,69 +71,96 @@ export function LoginForm() {
   });
 
   return (
-    <form onSubmit={onSubmit} className="login-form-fields space-y-5">
-      <div className="login-field space-y-2">
+    <form onSubmit={onSubmit} className="login-form-fields space-y-3.5" noValidate>
+      <div
+        className={cn(
+          "login-field space-y-2",
+          usernameError && "login-field--error",
+        )}
+      >
         <Label htmlFor="username" className="login-label">
           Usuario
         </Label>
-        <div className="login-input-wrap relative">
+        <div className="login-input-shell login-input-wrap relative">
           <User
-            className="login-input-icon pointer-events-none absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2"
+            className="login-input-icon login-input-icon-slot pointer-events-none absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2"
             aria-hidden
           />
           <Input
             id="username"
             autoComplete="username"
-            className="login-input h-12 pl-11"
+            placeholder="nombre.apellido"
+            aria-invalid={!!usernameError}
+            className="login-input h-11 rounded-none border-0 bg-transparent pl-11 shadow-none ring-0 focus-visible:ring-0"
             {...form.register("username")}
           />
         </div>
-        {form.formState.errors.username ? (
-          <p className="login-field-error text-xs">
-            {form.formState.errors.username.message}
+        {usernameError ? (
+          <FieldError message={usernameError} />
+        ) : (
+          <p className="login-field-hint text-xs">
+            Formato institucional: <span className="font-medium">nombre.apellido</span>
           </p>
-        ) : null}
+        )}
       </div>
 
       <PasswordField
         id="password"
         label="Contraseña"
+        placeholder="Tu contraseña"
         autoComplete="current-password"
-        error={form.formState.errors.password?.message}
+        error={passwordError}
         leadingIcon={<Lock className="size-[1.125rem]" aria-hidden />}
-        className="login-field space-y-2"
+        className={cn("login-field space-y-2", passwordError && "login-field--error")}
         labelClassName="login-label"
-        inputClassName="login-input h-12"
-        errorClassName="login-field-error"
+        inputWrapClassName="login-input-shell login-password-wrap"
+        inputClassName="login-input h-11 rounded-none border-0 bg-transparent pl-11 shadow-none ring-0 focus-visible:ring-0"
+        errorClassName="login-field-error flex items-start gap-1.5 !text-inherit"
         {...form.register("password")}
       />
 
-      <button
-        type="submit"
-        className={cn("login-submit-btn", loading && "login-submit-btn--loading")}
-        disabled={loading}
-      >
-        {loading ? (
-          <>
-            <Loader2 className="size-5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
-            <span>Ingresando…</span>
-          </>
-        ) : (
-          <>
-            <span>Ingresar</span>
-            <ArrowRight
-              className="login-submit-arrow size-5 shrink-0 motion-reduce:translate-x-0"
-              aria-hidden
-            />
-          </>
-        )}
-      </button>
+      <div className="space-y-2.5 pt-0">
+        <button
+          type="submit"
+          className={cn("login-submit-btn", loading && "login-submit-btn--loading")}
+          disabled={loading}
+        >
+          {loading ? (
+            <>
+              <Loader2
+                className="size-5 shrink-0 animate-spin motion-reduce:animate-none"
+                aria-hidden
+              />
+              <span>Ingresando…</span>
+            </>
+          ) : (
+            <>
+              <span>Ingresar al portal</span>
+              <ArrowRight
+                className="login-submit-arrow size-5 shrink-0 motion-reduce:translate-x-0"
+                aria-hidden
+              />
+            </>
+          )}
+        </button>
 
-      <p className="login-public-link pt-1 text-center text-xs">
-        <Link href="/" className="underline underline-offset-2">
-          Volver al sitio público
+        <p className="login-trust-strip">
+          <Shield className="size-3.5 shrink-0 text-[var(--login-link)]" aria-hidden />
+          <span>Acceso exclusivo para la comunidad educativa</span>
+        </p>
+      </div>
+
+      <div className="login-form-divider max-lg:my-0.5" role="separator" aria-hidden />
+
+      <div>
+        <Link href="/" className="login-public-site-link group">
+          <ArrowLeft
+            className="size-4 shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+            aria-hidden
+          />
+          <span>Volver al sitio público</span>
         </Link>
-      </p>
+      </div>
     </form>
   );
 }

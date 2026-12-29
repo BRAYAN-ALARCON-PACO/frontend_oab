@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ type PasswordFieldProps = {
   inputClassName?: string;
   errorClassName?: string;
   labelClassName?: string;
+  inputWrapClassName?: string;
 } & React.ComponentProps<"input">;
 
 export function PasswordField({
@@ -28,6 +29,7 @@ export function PasswordField({
   inputClassName,
   errorClassName,
   labelClassName,
+  inputWrapClassName,
   ...props
 }: PasswordFieldProps) {
   const [visible, setVisible] = React.useState(false);
@@ -37,9 +39,9 @@ export function PasswordField({
       <Label htmlFor={id} className={labelClassName}>
         {label}
       </Label>
-      <div className="relative">
+      <div className={cn("relative", inputWrapClassName)}>
         {leadingIcon ? (
-          <span className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-muted-foreground">
+          <span className="login-input-icon-slot pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2">
             {leadingIcon}
           </span>
         ) : null}
@@ -64,12 +66,20 @@ export function PasswordField({
       </div>
       {error ? (
         <p
+          role="alert"
           className={cn(
             "text-xs text-red-600 dark:text-red-400",
             errorClassName,
           )}
         >
-          {error}
+          {errorClassName?.includes("login-field-error") ? (
+            <>
+              <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <span>{error}</span>
+            </>
+          ) : (
+            error
+          )}
         </p>
       ) : null}
     </div>

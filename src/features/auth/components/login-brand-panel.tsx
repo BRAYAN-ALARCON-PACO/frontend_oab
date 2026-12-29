@@ -9,7 +9,7 @@ export function LoginBrandPanel({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "login-brand-panel login-hero-bg relative flex min-w-0 flex-col items-center justify-center overflow-x-hidden px-4 py-8 text-center lg:overflow-visible lg:px-8 lg:py-12",
+        "login-brand-panel login-hero-bg relative flex min-w-0 flex-col items-center justify-center overflow-hidden px-4 pt-4 pb-[calc(var(--login-union-height)+0.75rem)] text-center max-lg:pt-5 lg:h-full lg:overflow-visible lg:px-8 lg:py-10",
         className,
       )}
     >
@@ -38,13 +38,18 @@ export function LoginBrandPanel({ className }: { className?: string }) {
 
       <LoginPanelUnion />
 
-      <div className="login-brand-content relative z-10 flex w-full flex-col items-center gap-4 lg:gap-6">
+      <div className="login-brand-content relative z-10 flex w-full flex-col items-center gap-2.5 max-lg:gap-2 lg:gap-6">
         <LoginOrbitHero />
-        <div className="max-w-md space-y-2 px-2">
-          <p className="login-brand-title text-lg font-semibold leading-snug sm:text-xl lg:text-2xl">
+        <div className="login-brand-copy max-w-md space-y-1.5 px-2 max-lg:pb-0.5 lg:space-y-2.5">
+          <p className="login-brand-eyebrow hidden font-display text-[0.65rem] font-semibold tracking-[0.2em] text-[#A9D5F2]/90 uppercase sm:text-[0.7rem] min-[400px]:block">
+            Comunidad educativa
+          </p>
+          <p className="login-brand-title font-display text-base font-extrabold leading-snug tracking-tight sm:text-xl lg:text-2xl">
             {site.name}
           </p>
-          <p className="text-sm text-[#A9D5F2]/85 sm:text-base">{site.motto}</p>
+          <p className="login-brand-motto font-display text-xs font-semibold tracking-tight sm:text-base">
+            {site.motto}
+          </p>
         </div>
       </div>
     </div>

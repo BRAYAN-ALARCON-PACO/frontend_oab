@@ -1,10 +1,4 @@
-import { Manrope, Sora } from "next/font/google";
-
-const sora = Sora({
-  subsets: ["latin"],
-  variable: "--font-login-display",
-  display: "swap",
-});
+import { Manrope } from "next/font/google";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -19,7 +13,7 @@ export default function LoginGroupLayout({
 }) {
   return (
     <div
-      className={`${sora.variable} ${manrope.variable} login-fonts min-h-dvh w-full min-w-0 overflow-x-hidden`}
+      className={`${manrope.variable} login-fonts min-h-dvh w-full min-w-0 overflow-x-hidden`}
     >
       {children}
     </div>

@@ -122,9 +122,9 @@ export function LoginOrbitHero() {
       </div>
       <div
         className="relative mx-auto lg:hidden"
-        style={{ width: 264, height: 264 }}
+        style={{ width: 220, height: 220 }}
       >
-        <div className="absolute left-1/2 top-0 origin-top -translate-x-1/2 scale-[0.55]">
+        <div className="absolute left-1/2 top-0 origin-top -translate-x-1/2 scale-[0.46]">
           <OrbitStage />
         </div>
       </div>

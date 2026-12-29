@@ -118,7 +118,7 @@ export function LoginPanelUnion() {
       <div
         className={cn(
           "login-panel-union login-panel-union--horizontal",
-          "pointer-events-none absolute right-0 bottom-0 left-0 z-[3] translate-y-1/2 lg:hidden",
+          "pointer-events-none absolute right-0 bottom-0 left-0 z-[3] lg:hidden",
         )}
       >
         <UnionLayers
