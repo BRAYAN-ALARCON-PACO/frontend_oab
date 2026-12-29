@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PASSWORD_FUERTE } from "@/constants/auth";
 
 export const loginSchema = z.object({
-  username: z.string().trim().min(1, "El username es obligatorio"),
+  username: z.string().trim().min(1, "El usuario es obligatorio"),
   password: z.string().min(1, "La contraseña es obligatoria"),
 });
 

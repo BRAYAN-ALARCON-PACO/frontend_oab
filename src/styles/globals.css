@@ -596,8 +596,6 @@ html[data-magicui-theme-vt="active"]::view-transition-new(root) {
   );
   --login-form-bg: #eef4fb;
   --login-card-bg: #ffffff;
-  --login-card-border-mid: #8bc6f0;
-  --login-card-border-end: #1f67a8;
   --login-border: #d8e0e9;
   --login-text: #172536;
   --login-text-muted: #637386;
@@ -630,8 +628,6 @@ html.dark .login-page {
   );
   --login-form-bg: #0b1220;
   --login-card-bg: #111c2e;
-  --login-card-border-mid: #5a8fc4;
-  --login-card-border-end: #2b5a8a;
   --login-border: #2b3d54;
   --login-text: #e8eef6;
   --login-text-muted: #a8b5c5;
@@ -1113,6 +1109,66 @@ html.dark .login-access-card-inner {
 .login-submit-btn:disabled {
   cursor: not-allowed;
   opacity: 0.85;
+}
+
+.login-secondary-btn {
+  display: inline-flex;
+  min-height: 2.75rem;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  border: 1px solid var(--login-border);
+  background: var(--login-card-bg);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--login-text);
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.login-secondary-btn:hover:not(:disabled) {
+  border-color: var(--login-link);
+  background: color-mix(in srgb, var(--login-link) 8%, var(--login-card-bg));
+}
+
+.login-secondary-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+@media (min-width: 640px) {
+  .login-cambiar-password-form .login-secondary-btn {
+    width: auto;
+    min-width: 9rem;
+  }
+}
+
+.login-cambiar-password-card-inner {
+  padding: 1rem 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .login-cambiar-password-card-inner {
+    padding: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 699px) {
+  .login-cambiar-password-card-inner {
+    padding: 1.25rem 1.5rem;
+  }
+
+  .login-cambiar-password-form {
+    gap: 0.625rem;
+  }
+
+  .login-form-column--compact.login-form-column {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
 }
 
 .login-submit-arrow {

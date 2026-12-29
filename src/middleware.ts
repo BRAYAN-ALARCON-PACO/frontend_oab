@@ -45,9 +45,7 @@ export function middleware(request: NextRequest) {
       request.nextUrl.pathname + request.nextUrl.search;
     destino.pathname = "/login";
     destino.search = "";
-    if (pathname !== "/login") {
-      destino.searchParams.set("next", nextRuta);
-    }
+    destino.searchParams.set("next", nextRuta);
     return NextResponse.redirect(destino);
   }
 

@@ -110,5 +110,10 @@ function SubtipoFields({ usuario }: { usuario: NonNullable<ReturnType<typeof use
       </>
     );
   }
+  if (usuario.psicologo) {
+    return (
+      <Row label="Especialidad" value={usuario.psicologo.especialidad} />
+    );
+  }
   return <p className="text-muted-foreground">Sin datos de subtipo.</p>;
 }

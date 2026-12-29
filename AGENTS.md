@@ -95,10 +95,10 @@ Next.js (:3001) ── middleware (rutas privadas)
 | Lógica cookies BFF | `src/lib/auth-bff.ts`, `src/lib/auth-cookies.ts` | httpOnly, `SameSite=Lax`, `Secure` en producción |
 | Cliente auth (UI) | `src/services/auth.service.ts` | Llama al **BFF**, no directamente al Nest para login/refresh |
 | Estado sesión | `src/stores/auth.store.ts` | **Persiste solo `usuario`**; `accessToken` **en memoria** |
-| Hidratación | `src/components/auth/AuthHydration.tsx` | Tras reload, `refresh()` vía cookie si hay usuario |
+| Hidratación | `src/components/auth/AuthHydration.tsx` | Tras reload, `syncSession()` (me → refresh) con deduplicación |
 | API autenticada | `src/services/http-client.ts` | `Authorization: Bearer` + `credentials: 'include'`; 401 → refresh BFF |
 | Rutas API backend | `src/constants/api.ts` | `API_BASE_URL`, `API_ROUTES`, `BFF_AUTH_ROUTES` |
-| Middleware | `src/middleware.ts` | Protege `/admin`, `/docente`, `/estudiante`, `/tutor`, `/cambiar-password` |
+| Middleware | `src/middleware.ts` | Protege `/admin`, `/docente`, `/estudiante`, `/tutor`, `/psicologo`, `/cambiar-password` |
 | SSR con token | `src/lib/auth-server.ts` | Lee `accessToken` de cookies en Server Components / layouts |
 | Enrutado por rol | `src/lib/auth-routing.ts` | Dashboard y cambio de contraseña obligatorio |
 
@@ -116,7 +116,7 @@ Detalle del lado servidor (JWT, rotación refresh, guards): **`backend_oab/AGENT
 
 - Constantes: **`src/constants/roles.ts`** (`ROLES`, `NombreRol`).
 - **`src/components/RoleGuard.tsx`**: espera hidratación del store y comprueba rol.
-- Layouts por rol en `src/app/admin/`, `docente/`, `estudiante/`, `tutor/` con shell común **`DashboardShell`**.
+- Layouts por rol en `src/app/admin/`, `docente/`, `estudiante/`, `tutor/`, `psicologo/` con shell común **`DashboardShell`**.
 
 ---
 
@@ -127,12 +127,14 @@ Detalle del lado servidor (JWT, rotación refresh, guards): **`backend_oab/AGENT
 | Ruta | Propósito |
 |------|-----------|
 | `/` | Landing institucional (features/landing) |
-| `/login`, `/cambiar-password` | Auth (`(auth)/`) |
+| `/login` | Inicio de sesión (`src/app/(login)/login/`) |
+| `/cambiar-password` | Cambio de contraseña (`src/app/(login)/cambiar-password/`) |
 | `/admin/*` | Administración (usuarios, roles, supervisión) |
 | `/docente/*` | Dashboard docente |
 | `/estudiante/*` | Dashboard estudiante |
 | `/tutor/*` | Panel tutor y selector de estudiante |
 | `/tutor/[idEstudiante]/*` | Acciones sobre un estudiante supervisado |
+| `/psicologo/*` | Panel psicólogo |
 | `/api/auth/*` | BFF de sesión (no confundir con la API Nest) |
 
 Las **páginas** deben ser delgadas: componen features y poco más.

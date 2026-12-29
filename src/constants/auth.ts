@@ -16,3 +16,9 @@ export const TELEFONO_VALIDO = /^[0-9+\-\s]{6,20}$/;
 
 export const MENSAJE_CAMBIO_PASSWORD_OBLIGATORIO =
   "Debe cambiar su contraseña antes de continuar";
+
+export const MENSAJE_DEMASIADOS_INTENTOS =
+  "Demasiados intentos. Espera un minuto y vuelve a intentar.";
+
+export const MENSAJE_PASSWORD_ACTUALIZADA_LOGIN =
+  "Contraseña actualizada. Ingresa con la nueva";

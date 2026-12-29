@@ -19,6 +19,7 @@ import toast from "react-hot-toast";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MENSAJE_DEMASIADOS_INTENTOS } from "@/constants/auth";
 import { codigoHttp, mensajeDesdeAxios } from "@/lib/api-error";
 import { destinoTrasLogin } from "@/lib/auth-routing";
 import { loginSchema, type LoginFormValues } from "@/schemas/auth.schema";
@@ -62,7 +63,9 @@ export function LoginForm() {
       const code = codigoHttp(error);
       if (code === 401) {
         toast.error("Credenciales inválidas");
-      } else if (code !== 429) {
+      } else if (code === 429) {
+        toast.error(MENSAJE_DEMASIADOS_INTENTOS);
+      } else {
         toast.error(mensajeDesdeAxios(error));
       }
     } finally {
@@ -115,6 +118,7 @@ export function LoginForm() {
         labelClassName="login-label"
         inputWrapClassName="login-input-shell login-password-wrap"
         inputClassName="login-input h-11 rounded-none border-0 bg-transparent pl-11 shadow-none ring-0 focus-visible:ring-0"
+        errorWithIcon
         errorClassName="login-field-error flex items-start gap-1.5 !text-inherit"
         {...form.register("password")}
       />
@@ -122,7 +126,7 @@ export function LoginForm() {
       <div className="space-y-2.5 pt-0">
         <button
           type="submit"
-          className={cn("login-submit-btn", loading && "login-submit-btn--loading")}
+          className="login-submit-btn"
           disabled={loading}
         >
           {loading ? (

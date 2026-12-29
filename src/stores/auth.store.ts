@@ -5,6 +5,8 @@ import { persist } from "zustand/middleware";
 import { authService } from "@/services/auth.service";
 import type { AuthResponse, UsuarioPublico } from "@/types";
 
+let syncInFlight: Promise<void> | null = null;
+
 type AuthState = {
   usuario: UsuarioPublico | null;
   accessToken: string | null;
@@ -53,23 +55,34 @@ export const useAuthStore = create<AuthState>()(
       },
 
       syncSession: async () => {
-        const { usuario } = get();
-        if (!usuario) return;
-        try {
-          const perfil = await authService.me();
-          set({ usuario: perfil });
-        } catch {
-          try {
-            const data = await authService.refresh();
-            set({
-              usuario: data.usuario,
-              accessToken: data.accessToken ?? null,
-              refreshToken: data.refreshToken ?? null,
-            });
-          } catch {
-            get().clearSession();
-          }
+        if (syncInFlight) {
+          return syncInFlight;
         }
+
+        syncInFlight = (async () => {
+          const teniaUsuario = get().usuario != null;
+          try {
+            const perfil = await authService.me();
+            set({ usuario: perfil });
+          } catch {
+            try {
+              const data = await authService.refresh();
+              set({
+                usuario: data.usuario,
+                accessToken: data.accessToken ?? null,
+                refreshToken: data.refreshToken ?? null,
+              });
+            } catch {
+              if (teniaUsuario) {
+                get().clearSession();
+              }
+            }
+          }
+        })().finally(() => {
+          syncInFlight = null;
+        });
+
+        return syncInFlight;
       },
 
       logout: async () => {

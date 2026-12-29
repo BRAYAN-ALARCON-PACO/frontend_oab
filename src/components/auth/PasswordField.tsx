@@ -18,6 +18,7 @@ type PasswordFieldProps = {
   errorClassName?: string;
   labelClassName?: string;
   inputWrapClassName?: string;
+  errorWithIcon?: boolean;
 } & React.ComponentProps<"input">;
 
 export function PasswordField({
@@ -30,6 +31,7 @@ export function PasswordField({
   errorClassName,
   labelClassName,
   inputWrapClassName,
+  errorWithIcon = false,
   ...props
 }: PasswordFieldProps) {
   const [visible, setVisible] = React.useState(false);
@@ -69,10 +71,11 @@ export function PasswordField({
           role="alert"
           className={cn(
             "text-xs text-red-600 dark:text-red-400",
+            errorWithIcon && "flex items-start gap-1.5",
             errorClassName,
           )}
         >
-          {errorClassName?.includes("login-field-error") ? (
+          {errorWithIcon ? (
             <>
               <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               <span>{error}</span>
