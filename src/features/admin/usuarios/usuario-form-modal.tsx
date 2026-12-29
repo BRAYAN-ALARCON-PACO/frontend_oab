@@ -4,8 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as React from "react";
 import { useEffect, useMemo } from "react";
 import { useForm, type FieldValues, type UseFormReturn } from "react-hook-form";
-import { PasswordField } from "@/components/auth/PasswordField";
-import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,7 +48,6 @@ export function UsuarioFormModal({
 
   useEffect(() => {
     if (!open) return;
-    setTipo(tipoInicial);
     form.reset(valoresIniciales(modo, tipoInicial, usuario));
   }, [open, modo, tipoInicial, usuario, form]);
 
@@ -58,8 +55,6 @@ export function UsuarioFormModal({
     if (!open || modo === "editar") return;
     form.reset(valoresIniciales("crear", tipo, null));
   }, [tipo, open, modo, form]);
-
-  const passwordNueva = modo === "crear" ? String(form.watch("password") ?? "") : "";
 
   const submit = form.handleSubmit(async (values) => {
     const payload = { ...values } as FieldValues & { confirmPassword?: string };

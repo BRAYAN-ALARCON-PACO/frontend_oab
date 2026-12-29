@@ -1,11 +1,15 @@
-"use client";
+import { Suspense } from "react";
 
-import { useSearchParams } from "next/navigation";
+import { AdminReportesPageClient } from "@/app/admin/reportes/reportes-page-client";
 
-import { AdminReportesPanel } from "@/features/admin/reportes/admin-reportes-panel";
+export const instant = false;
 
 export default function AdminReportesPage() {
-  const params = useSearchParams();
-  const vista = params.get("vista") ?? undefined;
-  return <AdminReportesPanel vista={vista} />;
+  return (
+    <Suspense
+      fallback={<p className="text-sm text-muted-foreground">Cargando reportes…</p>}
+    >
+      <AdminReportesPageClient />
+    </Suspense>
+  );
 }

@@ -44,6 +44,7 @@ export const usePeriodoStore = create<PeriodoState>((set, get) => ({
         cargadoEn: Date.now(),
         diaCivil: new Date().toDateString(),
         cargando: false,
+        error: null,
       });
     } catch (e) {
       set({

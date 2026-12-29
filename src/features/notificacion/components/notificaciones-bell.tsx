@@ -206,6 +206,7 @@ export function NotificacionesBell() {
           variant="ghost"
           size="icon"
           className="relative size-10 shrink-0"
+          data-topbar="campana"
           aria-label={etiquetaContador}
         >
           <Bell className="h-5 w-5" aria-hidden />

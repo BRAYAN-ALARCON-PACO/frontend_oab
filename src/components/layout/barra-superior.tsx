@@ -7,7 +7,8 @@ import { BarraUtilidades } from "@/components/layout/barra-utilidades";
 import { IndicadorPeriodo } from "@/components/layout/indicador-periodo";
 import { Migas } from "@/components/layout/migas";
 import type { ContextoNav } from "@/config/navegacion";
-import type { NombreRol } from "@/constants/roles";
+import { ROLES, type NombreRol } from "@/constants/roles";
+import { IndicadorNivel } from "@/features/admin/components/indicador-nivel";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -34,38 +35,52 @@ export function BarraSuperior({
       )}
     >
       <h1 className="sr-only">{etiquetaSr}</h1>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 lg:gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            className="shrink-0 lg:hidden"
-            aria-label="Abrir menú"
-            onClick={onAbrirMenu}
-          >
-            <Menu className="size-5" />
-          </Button>
-          <Migas rol={rol} ctx={ctx} className="hidden min-w-0 sm:flex" />
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            <IndicadorPeriodo className="hidden sm:inline-flex" />
-            <div className="hidden sm:flex">
-              <BarraUtilidades />
-            </div>
-          </div>
+      <div
+        className={cn(
+          "mx-auto grid w-full max-w-7xl gap-2 lg:gap-3",
+          "grid-cols-[auto_minmax(0,1fr)_auto]",
+          "grid-rows-[auto_auto_auto_auto]",
+          "[grid-template-areas:'menu_._utils'_'migas_migas_migas'_'chips_chips_chips'_'slot_slot_slot']",
+          "sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]",
+          "sm:grid-rows-[auto_auto]",
+          "sm:[grid-template-areas:'menu_migas_chips_utils'_'slot_slot_slot_slot']",
+          "lg:grid-cols-[minmax(0,1fr)_auto_auto]",
+          "lg:[grid-template-areas:'migas_chips_utils'_'slot_slot_slot']",
+        )}
+      >
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon"
+          className="shrink-0 max-lg:[grid-area:menu] lg:hidden"
+          aria-label="Abrir menú"
+          onClick={onAbrirMenu}
+        >
+          <Menu className="size-5" />
+        </Button>
+
+        <Migas
+          rol={rol}
+          ctx={ctx}
+          className="[grid-area:migas] min-w-0 self-center max-sm:pt-0.5"
+        />
+
+        <div
+          className="[grid-area:chips] flex min-w-0 items-center gap-2 overflow-x-auto sm:justify-end lg:justify-start"
+        >
+          <IndicadorPeriodo className="shrink-0" />
+          {rol === ROLES.ADMINISTRADOR ? (
+            <IndicadorNivel className="shrink-0" data-topbar="nivel" />
+          ) : null}
         </div>
-        <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <Migas rol={rol} ctx={ctx} className="sm:hidden" />
-          {slotRol ? (
-            <div className="min-w-0 flex-1 overflow-x-auto">{slotRol}</div>
-          ) : (
-            <div className="hidden flex-1 lg:block" />
-          )}
-          <div className="flex shrink-0 items-center gap-2 overflow-x-auto lg:hidden">
-            <IndicadorPeriodo />
-            <BarraUtilidades />
-          </div>
+
+        <div className="[grid-area:utils] flex shrink-0 items-center justify-end">
+          <BarraUtilidades />
         </div>
+
+        {slotRol ? (
+          <div className="[grid-area:slot] min-w-0 w-full">{slotRol}</div>
+        ) : null}
       </div>
     </header>
   );

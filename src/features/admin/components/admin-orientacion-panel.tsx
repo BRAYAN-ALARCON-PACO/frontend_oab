@@ -94,7 +94,7 @@ function FilaEstudiante({ estudiante }: { estudiante: EstudianteOrientacionAdmin
       mapa.set(key, lista);
     }
     return [...mapa.entries()];
-  }, [estudiante.dimensiones]);
+  }, [estudiante]);
 
   return (
     <article

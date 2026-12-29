@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import {
   CI_VALIDO,
-  PASSWORD_FUERTE,
   RUDE_VALIDO,
   TELEFONO_VALIDO,
   USERNAME_VALIDO,

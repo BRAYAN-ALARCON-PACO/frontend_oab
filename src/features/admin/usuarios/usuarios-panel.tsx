@@ -1,8 +1,8 @@
 "use client";
 
 import { KeyRound, Pencil, Plus } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 
@@ -48,11 +48,15 @@ export function UsuariosPanel() {
 
 function UsuariosPanelInner() {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
   const { ref, limpiar } = useReferenciaDestacada();
   const [usuarios, setUsuarios] = useState<UsuarioPublico[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtroRol, setFiltroRol] = useState<FiltroRol>("todos");
-  const [busqueda, setBusqueda] = useState("");
+  const [busqueda, setBusqueda] = useState(
+    () => searchParams.get("q") ?? "",
+  );
   const [modalAbierto, setModalAbierto] = useState(false);
   const [modo, setModo] = useState<"crear" | "editar">("crear");
   const [seleccionado, setSeleccionado] = useState<UsuarioPublico | null>(null);
@@ -81,16 +85,33 @@ function UsuariosPanelInner() {
 
   useCargarDatos(cargar, [cargar]);
 
-  const qUrl = searchParams.get("q") ?? "";
-  const textoBusqueda = busqueda.trim() ? busqueda : qUrl;
+  useEffect(() => {
+    const q = searchParams.get("q");
+    if (!q) return;
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("q");
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  const textoBusqueda = busqueda;
+
+  const filtroEfectivo = useMemo((): FiltroRol => {
+    if (ref == null || loading) return filtroRol;
+    const objetivo = usuarios.find((u) => u.idUsuario === ref);
+    if (!objetivo) return filtroRol;
+    const rolObj = normalizarNombreRol(objetivo.rol?.nombre ?? null);
+    if (filtroRol !== "todos" && rolObj !== filtroRol) return "todos";
+    return filtroRol;
+  }, [ref, loading, usuarios, filtroRol]);
 
   const filtrados = useMemo(() => {
     return usuarios.filter((u) => {
       const rol = normalizarNombreRol(u.rol?.nombre ?? null);
-      if (filtroRol !== "todos" && rol !== filtroRol) return false;
+      if (filtroEfectivo !== "todos" && rol !== filtroEfectivo) return false;
       return coincideBusquedaUsuario(u, textoBusqueda);
     });
-  }, [usuarios, filtroRol, textoBusqueda]);
+  }, [usuarios, filtroEfectivo, textoBusqueda]);
 
   useDestacarReferencia({
     ref,
@@ -210,7 +231,7 @@ function UsuariosPanelInner() {
             />
             <select
               className="h-11 rounded-xl border border-border bg-card px-3 text-sm sm:w-52"
-              value={filtroRol}
+              value={filtroEfectivo}
               onChange={(e) => setFiltroRol(e.target.value as FiltroRol)}
             >
               <option value="todos">Todos los roles</option>
@@ -326,6 +347,7 @@ function UsuariosPanelInner() {
       </Card>
 
       <UsuarioFormModal
+        key={`${modalAbierto}-${modo}-${seleccionado?.idUsuario ?? 0}`}
         open={modalAbierto}
         modo={modo}
         tipoInicial={tipoDeUsuario(seleccionado)}

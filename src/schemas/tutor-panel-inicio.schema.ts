@@ -9,14 +9,6 @@ const docenteNombreSchema = z.object({
   materno: z.string(),
 });
 
-const trimestreVigenteSchema = z.object({
-  idTrimestre: z.number().int().positive(),
-  numero: z.number().int().positive(),
-  fechaIni: z.string(),
-  fechaFin: z.string(),
-  estado: z.boolean(),
-});
-
 export const rendimientoTrimestreHijoSchema = z.object({
   idTrimestre: z.number().int().positive(),
   numero: z.number().int().positive(),

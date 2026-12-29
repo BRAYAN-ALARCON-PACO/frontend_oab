@@ -178,7 +178,7 @@ export function DocenteInicioPage() {
           <p className="glass-card rounded-xl px-4 py-3 text-sm">{resumenNotas}</p>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Selecciona curso y materia en la barra superior para ver el resumen
+            Elige un curso en Mis cursos o con el filtro de cada pantalla para ver el resumen
             del trimestre.
           </p>
         )}

@@ -6,7 +6,6 @@ import { nombreCompletoEstudiante } from "@/features/tutor/lib/estudiante-displa
 import { useEffect } from "react";
 
 import { GuardarUltimoEstudiante } from "@/features/tutor/components/guardar-ultimo-estudiante";
-import { ViendoEstudianteBanner } from "@/features/tutor/components/viendo-estudiante-banner";
 import type { EstudianteSupervisado } from "@/schemas/tutor.schema";
 import { useTutorStore } from "@/stores/tutor.store";
 
@@ -31,7 +30,6 @@ export function TutorEstudianteScope({
   return (
     <>
       <GuardarUltimoEstudiante idEstudiante={estudiante.idEstudiante} />
-      <ViendoEstudianteBanner estudiante={estudiante} />
       {children}
     </>
   );

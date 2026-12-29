@@ -22,7 +22,7 @@ export function ThemeControls({ compact, size }: ThemeControlsProps) {
   );
 
   const panelBtn =
-    "inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-marino-900 shadow-sm hover:bg-secondary dark:border-celeste-400/25 dark:bg-[#0a1020] dark:text-sky-100 dark:hover:border-celeste-400/45 dark:hover:bg-[#101828] focus-visible:ring-2 focus-visible:ring-celeste-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+    "inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
   if (!mounted) {
     return (
@@ -44,6 +44,7 @@ export function ThemeControls({ compact, size }: ThemeControlsProps) {
       theme={isDark ? "dark" : "light"}
       onThemeChange={(next) => setTheme(next)}
       title={isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+      data-topbar={resolvedSize === "panel" ? "tema" : undefined}
       className={cn(
         "inline-flex size-11 shrink-0 items-center justify-center rounded-full border transition-all outline-none",
         resolvedSize === "panel"

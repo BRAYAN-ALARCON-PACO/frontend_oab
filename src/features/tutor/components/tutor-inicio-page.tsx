@@ -55,7 +55,7 @@ export function TutorInicioPage() {
     return () => window.clearTimeout(timer);
   }, [cargar]);
 
-  const hijos = panel?.hijos ?? [];
+  const hijos = useMemo(() => panel?.hijos ?? [], [panel?.hijos]);
 
   const avisosInicio = useMemo(() => {
     return {

@@ -1,4 +1,5 @@
 import { ROLES, normalizarNombreRol } from "@/constants/roles";
+import { coincideTokensEnHaystack } from "@/lib/texto-busqueda";
 import {
   ETIQUETAS_CARGO,
   cargoDe,
@@ -55,16 +56,13 @@ export function coincideBusquedaUsuario(
   usuario: UsuarioPublico,
   termino: string,
 ): boolean {
-  const q = termino.trim().toLowerCase();
-  if (!q) return true;
-  const rude = usuario.estudiante?.rude?.toLowerCase() ?? "";
+  if (!termino.trim()) return true;
+  const rude = usuario.estudiante?.rude ?? "";
   const haystack = [
     nombreCompleto(usuario),
     usuario.username,
     usuario.ci,
     rude,
-  ]
-    .join(" ")
-    .toLowerCase();
-  return haystack.includes(q);
+  ].join(" ");
+  return coincideTokensEnHaystack(haystack, termino);
 }

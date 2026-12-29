@@ -33,7 +33,10 @@ export function useReferenciaDestacada(): {
   );
 
   const limpiar = () => {
-    router.replace(pathname);
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("ref");
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
   return { ref, limpiar };

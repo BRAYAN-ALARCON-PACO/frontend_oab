@@ -12,7 +12,6 @@ import {
   Shield,
   UserCircle,
   Users,
-  Brain,
 } from "lucide-react";
 
 import type { Cargo } from "@/features/admin/lib/cargos";

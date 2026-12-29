@@ -101,7 +101,9 @@ export function SelectorEstudiante() {
   <div className="flex w-full min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
     {prefijo}
     {estudiantes.length === 1 && estudiante ? (
-      <span className="truncate text-sm font-medium sm:text-base">{etiqueta}</span>
+      <span className="truncate text-sm font-medium text-foreground sm:text-base">
+        {etiqueta}
+      </span>
     ) : (
     <>
       <div className="hidden min-w-0 sm:block">

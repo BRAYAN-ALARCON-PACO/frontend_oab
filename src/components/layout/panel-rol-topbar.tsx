@@ -2,7 +2,6 @@
 
 import { ROLES, type NombreRol } from "@/constants/roles";
 import { BuscadorUsuarios } from "@/features/admin/components/buscador-usuarios";
-import { IndicadorNivel } from "@/features/admin/components/indicador-nivel";
 import { BuscadorEstudiantes } from "@/features/docente/components/buscador-estudiantes";
 import { SelectorEstudiante } from "@/features/tutor/components/selector-estudiante";
 import { useAdminContextoSync } from "@/hooks/use-admin-contexto-sync";
@@ -28,8 +27,10 @@ export function PanelRolTopbar({ rol }: { rol: NombreRol }) {
 function AdminTopbar() {
   useAdminContextoSync();
   return (
-    <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 lg:justify-start">
-      <IndicadorNivel />
+    <div
+      className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 lg:justify-start"
+      data-topbar="buscador"
+    >
       <BuscadorUsuarios className="w-full min-w-[10rem] max-w-xs sm:w-auto" />
     </div>
   );
@@ -38,7 +39,10 @@ function AdminTopbar() {
 function DocenteTopbar() {
   useContextoDocente();
   return (
-    <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:justify-end lg:justify-start">
+    <div
+      className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:justify-end lg:justify-start"
+      data-topbar="buscador"
+    >
       <BuscadorEstudiantes className="w-full min-w-[10rem] max-w-xs sm:ml-auto sm:w-auto lg:ml-0" />
     </div>
   );

@@ -39,17 +39,18 @@ export function BuscadorEstudiantes({ className }: { className?: string }) {
     <BuscadorGlobal<ItemEst>
       className={cn("w-full min-w-[12rem] max-w-md sm:w-72", className)}
       placeholder="Buscar estudiante de mis cursos…"
-      ejemploAyuda="Pérez, Ana"
+      textoAyuda="Escribe al menos 2 letras del nombre o apellido"
+      ejemploAyuda="Ana Pérez"
       ariaLabel="Buscar estudiantes de mis cursos"
       buscar={buscar}
       getKey={(e) => e.idUsuarioEstudiante}
       onSeleccionar={(e) => {
         router.push(
-          `/docente/estudiantes?curso=${e.idGrado}-${e.idParalelo}&ref=${e.idUsuarioEstudiante}`,
+          `/docente/cursos?vista=estudiantes&curso=${e.idGrado}-${e.idParalelo}&ref=${e.idUsuarioEstudiante}`,
         );
       }}
-      renderOpcion={(e) => {
-        const nombre = [e.paterno, e.materno, e.nombre].filter(Boolean).join(" ");
+      renderOpcion={(e, activa) => {
+        const nombre = [e.nombre, e.paterno, e.materno].filter(Boolean).join(" ");
         return (
           <div className="flex items-center gap-3">
             <AvatarUsuario
@@ -65,6 +66,9 @@ export function BuscadorEstudiantes({ className }: { className?: string }) {
               <span className="block truncate font-semibold">{nombre}</span>
               <span className="block truncate text-xs text-muted-foreground sm:text-sm">
                 {e.grado} {e.paralelo}
+                {activa ? (
+                  <span className="ml-2 text-foreground">↵</span>
+                ) : null}
               </span>
             </span>
           </div>

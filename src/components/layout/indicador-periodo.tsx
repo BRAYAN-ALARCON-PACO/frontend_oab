@@ -17,13 +17,20 @@ function ordinalTrimestre(numero: number) {
 }
 
 export function IndicadorPeriodo({ className }: { className?: string }) {
-  const { gestion, trimestre, enFechas, ultimoTrimestre, cargando } =
-    usePeriodo();
+  const {
+    gestion,
+    trimestre,
+    enFechas,
+    ultimoTrimestre,
+    cargando,
+    error,
+    cargadoOk,
+  } = usePeriodo();
 
   const pillBase =
     "inline-flex max-w-full shrink-0 items-stretch overflow-hidden rounded-full border border-border/80 text-sm font-medium sm:text-base";
 
-  if (cargando && trimestre == null && ultimoTrimestre == null) {
+  if (cargando && !cargadoOk && trimestre == null && ultimoTrimestre == null) {
     return (
       <span
         className={cn(
@@ -39,8 +46,15 @@ export function IndicadorPeriodo({ className }: { className?: string }) {
   let segmento2: string;
   let segmento2Class = "text-foreground";
   let ariaExtra = "";
+  let titleExtra: string | undefined;
 
-  if (trimestre != null) {
+  if (error && !cargadoOk) {
+    segmento2 = "Periodo no disponible";
+    segmento2Class = "text-amber-700 dark:text-amber-400";
+    ariaExtra = ", periodo no disponible";
+    titleExtra =
+      "No se pudo obtener el trimestre vigente. Comprueba la conexión o vuelve a intentar.";
+  } else if (trimestre != null) {
     const ord = ordinalTrimestre(trimestre.numero);
     segmento2 = `${ord} trimestre`;
     if (!enFechas) {
@@ -48,7 +62,7 @@ export function IndicadorPeriodo({ className }: { className?: string }) {
       segmento2Class = "text-amber-700 dark:text-amber-400";
     }
     ariaExtra = `, ${segmento2}`;
-  } else {
+  } else if (cargadoOk) {
     segmento2 = "Fuera de trimestre";
     segmento2Class = "text-muted-foreground";
     if (ultimoTrimestre) {
@@ -56,16 +70,21 @@ export function IndicadorPeriodo({ className }: { className?: string }) {
       const cierre = formatearDiaMesCorto(ultimoTrimestre.fechaFin);
       ariaExtra = `. Último: ${ord} trimestre (cerró el ${cierre})`;
     }
+  } else {
+    segmento2 = "…";
+    segmento2Class = "text-muted-foreground";
   }
 
   const ariaLabel = `Gestión ${gestion}${ariaExtra}`;
   const title =
-    trimestre == null && ultimoTrimestre
+    titleExtra ??
+    (trimestre == null && ultimoTrimestre && cargadoOk
       ? `Último: ${ordinalTrimestre(ultimoTrimestre.numero)} trimestre (cerró el ${formatearDiaMesCorto(ultimoTrimestre.fechaFin)})`
-      : undefined;
+      : undefined);
 
   return (
     <span
+      data-topbar="periodo"
       className={cn(pillBase, className)}
       aria-label={ariaLabel}
       title={title}

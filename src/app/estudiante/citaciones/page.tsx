@@ -1,3 +1,5 @@
+export const instant = false;
+
 import { EstudianteCitacionesPanel } from "@/features/estudiante/components/estudiante-citaciones-panel";
 import { EstudiantePageShell } from "@/features/estudiante/components/estudiante-page-shell";
 

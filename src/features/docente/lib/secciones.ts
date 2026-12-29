@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   Megaphone,
   MessageSquare,
-  Shield,
   Users,
 } from "lucide-react";
 

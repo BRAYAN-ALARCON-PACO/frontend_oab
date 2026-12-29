@@ -10,6 +10,8 @@ export function usePeriodo() {
   const enFechas = usePeriodoStore((s) => s.enFechas);
   const ultimoTrimestre = usePeriodoStore((s) => s.ultimoTrimestre);
   const cargando = usePeriodoStore((s) => s.cargando);
+  const error = usePeriodoStore((s) => s.error);
+  const cargadoEn = usePeriodoStore((s) => s.cargadoEn);
   const cargar = usePeriodoStore((s) => s.cargar);
 
   useEffect(() => {
@@ -36,5 +38,13 @@ export function usePeriodo() {
     };
   }, []);
 
-  return { gestion, trimestre, enFechas, ultimoTrimestre, cargando };
+  return {
+    gestion,
+    trimestre,
+    enFechas,
+    ultimoTrimestre,
+    cargando,
+    error,
+    cargadoOk: cargadoEn != null,
+  };
 }
