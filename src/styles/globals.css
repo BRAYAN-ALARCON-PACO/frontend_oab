@@ -581,6 +581,13 @@ html[data-magicui-theme-vt="active"]::view-transition-new(root) {
 }
 
 .login-page {
+  --login-union-width: 70px;
+  --login-union-height: 56px;
+  --login-hero-overlay: linear-gradient(
+    160deg,
+    rgb(20 45 80 / 0.7) 0%,
+    rgb(31 103 168 / 0.55) 100%
+  );
   --login-form-bg: #f4f7fb;
   --login-card-bg: #ffffff;
   --login-card-border-mid: #8bc6f0;
@@ -600,6 +607,11 @@ html[data-magicui-theme-vt="active"]::view-transition-new(root) {
 }
 
 html.dark .login-page {
+  --login-hero-overlay: linear-gradient(
+    160deg,
+    rgb(8 22 38 / 0.85) 0%,
+    rgb(20 45 80 / 0.75) 100%
+  );
   --login-form-bg: #0b1220;
   --login-card-bg: #111c2e;
   --login-card-border-mid: #5a8fc4;
@@ -619,11 +631,32 @@ html.dark .login-page {
 }
 
 .login-hero-bg {
-  background: linear-gradient(160deg, #081626 0%, #142d50 55%, #1f67a8 100%);
+  background-color: #142d50;
 }
 
 html.dark .login-hero-bg {
-  background: linear-gradient(160deg, #081626 0%, #142d50 55%, #142d50 100%);
+  background-color: #081626;
+}
+
+.login-hero-overlay {
+  background: var(--login-hero-overlay);
+  transition: background 0.35s ease;
+}
+
+.login-hero-photo {
+  transition: opacity 0.35s ease;
+}
+
+.login-panel-union--vertical {
+  width: var(--login-union-width);
+}
+
+.login-panel-union--horizontal {
+  height: var(--login-union-height);
+}
+
+.login-panel-union-fill {
+  transition: fill 0.35s ease, opacity 0.35s ease;
 }
 
 .login-hero-bg::before,
@@ -632,10 +665,11 @@ html.dark .login-hero-bg {
   pointer-events: none;
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 
 .login-hero-bg::before {
-  opacity: 0.45;
+  opacity: 0.1;
   background-image: radial-gradient(
     circle,
     color-mix(in srgb, #8bc6f0 18%, transparent) 1px,
@@ -645,7 +679,7 @@ html.dark .login-hero-bg {
 }
 
 .login-hero-bg::after {
-  opacity: 0.35;
+  opacity: 0.06;
   background-image:
     linear-gradient(color-mix(in srgb, #8bc6f0 10%, transparent) 1px, transparent 1px),
     linear-gradient(90deg, color-mix(in srgb, #8bc6f0 10%, transparent) 1px, transparent 1px);
@@ -656,7 +690,7 @@ html.dark .login-hero-bg {
 .login-form-column {
   background-color: var(--login-form-bg);
   color: var(--login-text);
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.35s ease, color 0.35s ease;
 }
 
 .login-access-card {
@@ -793,6 +827,23 @@ html.dark .login-hero-bg {
 
   .login-submit-btn:hover:not(:disabled) .login-submit-arrow {
     transform: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .login-page {
+    --login-union-width: clamp(100px, 9vw, 130px);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .login-orbit-scale-slot {
+    width: 400px;
+    height: 400px;
+  }
+
+  .login-orbit-scale-inner {
+    transform: translateX(-50%) scale(0.85);
   }
 }
 
