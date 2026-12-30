@@ -163,6 +163,9 @@ export async function manejarLogin(request: NextRequest): Promise<NextResponse> 
 export async function manejarRefresh(
   request: NextRequest,
 ): Promise<NextResponse> {
+  if (!request.cookies.get(REFRESH_TOKEN_COOKIE)?.value) {
+    return NextResponse.json({ message: "No autorizado" }, { status: 401 });
+  }
   const backendRes = await solicitudAuth(request, "POST", "/auth/refresh", {
     cookieNames: [REFRESH_TOKEN_COOKIE],
   });

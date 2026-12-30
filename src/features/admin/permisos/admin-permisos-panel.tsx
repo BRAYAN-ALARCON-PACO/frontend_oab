@@ -6,8 +6,8 @@ import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { SectionHeader } from "@/components/shared/SectionHeader";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,9 +19,7 @@ import { cn } from "@/lib/utils";
 import {
   AvisoReferenciaAusente,
   avisoReferenciaAusenteVisible,
-  propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
 
@@ -42,19 +40,6 @@ type PermisoRow = {
   };
   administrador?: unknown;
 };
-
-function labelEstado(estado: string) {
-  switch (estado) {
-    case "PENDIENTE":
-      return { text: "Pendiente", variant: "warning" as const };
-    case "APROBADO":
-      return { text: "Aprobado", variant: "success" as const };
-    case "RECHAZADO":
-      return { text: "Rechazado", variant: "muted" as const };
-    default:
-      return { text: estado, variant: "default" as const };
-  }
-}
 
 const getIdPermiso = (p: PermisoRow) => p.idPermiso;
 
@@ -110,13 +95,6 @@ function AdminPermisosPanelInner() {
   const pendientes = items.filter((p) => p.estado === "PENDIENTE").length;
 
   const cargado = listo;
-  useDestacarReferencia({
-    ref,
-    items: filtrados,
-    cargado,
-    getId: getIdPermiso,
-    limpiar,
-  });
   const avisoAusente = avisoReferenciaAusenteVisible(
     ref,
     cargado,
@@ -207,75 +185,76 @@ function AdminPermisosPanelInner() {
         </div>
       </div>
 
-      <div className="space-y-3">
-        {filtrados.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No hay permisos en esta vista.</p>
-        ) : (
-          filtrados.map((p) => {
-            const est = labelEstado(p.estado);
-            const u = p.tutor?.usuario;
-            return (
-              <Card
-                key={p.idPermiso}
-                {...propsReferencia(p.idPermiso)}
-                className={cn(
-                  "overflow-hidden border-border/80 bg-card/90 backdrop-blur-sm",
-                  p.estado === "PENDIENTE" &&
-                    "ring-1 ring-celeste-400/25 dark:ring-celeste-400/40",
-                )}
-              >
-                <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start">
-                  <EvidenciaPreview url={p.urlEvidencia} />
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={est.variant}>{est.text}</Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {p.fechaInicio} → {p.fechaFin}
-                      </span>
-                    </div>
-                    <p className="font-medium text-foreground">{p.motivo}</p>
-                    <p className="text-sm text-muted-foreground">
-                      Tutor:{" "}
-                      {u
-                        ? [u.paterno, u.materno, u.nombre]
-                            .filter(Boolean)
-                            .join(" ")
-                        : "—"}
-                      {u?.username ? ` (@${u.username})` : ""}
-                    </p>
-                    {p.estado === "PENDIENTE" ? (
-                      <div className="flex flex-wrap gap-2 pt-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={procesando}
-                          onClick={() => void aprobar(p)}
-                        >
-                          <ShieldCheck className="size-4" />
-                          Aprobar
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          disabled={procesando}
-                          onClick={() => {
-                            setRechazar(p);
-                            setMotivoRechazo("");
-                          }}
-                        >
-                          <ShieldX className="size-4" />
-                          Rechazar
-                        </Button>
-                      </div>
-                    ) : null}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })
-        )}
-      </div>
+      <ListaTarjetas
+        items={filtrados}
+        claveDe={getIdPermiso}
+        fechaDe={(p) => p.fechaInicio}
+        referenciaId={ref}
+        referenciaGetId={getIdPermiso}
+        referenciaCargado={cargado}
+        onReferenciaLimpiar={limpiar}
+        cargando={!listo}
+        vacio={{
+          titulo: "Sin permisos",
+          descripcion: "No hay permisos en esta vista.",
+        }}
+        renderItem={(p) => {
+          const u = p.tutor?.usuario;
+          const tutorLabel = u
+            ? [u.paterno, u.materno, u.nombre].filter(Boolean).join(" ")
+            : "—";
+          return (
+            <ItemLista
+              titulo={p.motivo}
+              fecha={p.fechaInicio}
+              estado={{ tipo: "permiso", valor: p.estado }}
+              meta={
+                <span>
+                  {p.fechaInicio} → {p.fechaFin}
+                  <br />
+                  Tutor: {tutorLabel}
+                  {u?.username ? ` (@${u.username})` : ""}
+                </span>
+              }
+              destacado={p.idPermiso}
+              className={cn(
+                p.estado === "PENDIENTE" &&
+                  "ring-1 ring-celeste-400/25 dark:ring-celeste-400/40",
+              )}
+              acciones={
+                p.estado === "PENDIENTE" ? (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={procesando}
+                      onClick={() => void aprobar(p)}
+                    >
+                      <ShieldCheck className="size-4" />
+                      Aprobar
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={procesando}
+                      onClick={() => {
+                        setRechazar(p);
+                        setMotivoRechazo("");
+                      }}
+                    >
+                      <ShieldX className="size-4" />
+                      Rechazar
+                    </Button>
+                  </>
+                ) : undefined
+              }
+            >
+              <EvidenciaPreview url={p.urlEvidencia} />
+            </ItemLista>
+          );
+        }}
+      />
 
       {rechazar ? (
         <Card className="border-rose-500/30 bg-card">

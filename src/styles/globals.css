@@ -212,6 +212,16 @@
   to {
     background-position: 0% 0%;
     }
+  }
+  --animate-rippling: rippling var(--duration) ease-out;
+  @keyframes rippling {
+  0% {
+    opacity: 1;
+    }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+    }
   }}
 
 @utility glass-card {
@@ -1262,6 +1272,86 @@ html.dark .login-access-card-inner {
 
 }
 
+@media (min-width: 1024px) and (max-height: 650px) {
+  .login-cambiar-password-column .login-access-eyebrow,
+  .login-cambiar-password-column .login-access-header::after {
+    display: none;
+  }
+
+  .login-cambiar-password-card-inner {
+    padding: 1rem 1.25rem;
+  }
+
+  .login-cambiar-password-form {
+    gap: 0.5rem;
+  }
+
+  .login-cambiar-password-form .login-input {
+    min-height: 2.5rem;
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+
+  .login-password-requirements {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 600px) {
+  .login-cambiar-password-column .login-access-eyebrow,
+  .login-cambiar-password-column .login-access-header::after {
+    display: none;
+  }
+
+  .login-cambiar-password-card-inner {
+    padding: 0.875rem 1.125rem;
+  }
+
+  .login-cambiar-password-form {
+    gap: 0.4375rem;
+  }
+
+  .login-cambiar-password-form.space-y-3 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.4375rem;
+  }
+
+  .login-cambiar-password-form .login-input {
+    min-height: 2.5rem;
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+
+  .login-form-column--compact.login-form-column {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .login-password-requirements {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 599px) {
+  .login-form-column {
+    overflow-y: auto;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 540px) {
+  .login-form-column {
+    overflow-y: auto;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .login-access-card-inner {
+    padding: 1.25rem;
+  }
+}
+
 @media (min-width: 1024px) and (max-height: 560px) {
   .login-orbit-scale-slot {
     width: 312px;
@@ -1271,4 +1361,9 @@ html.dark .login-access-card-inner {
   .login-orbit-scale-inner {
     transform: translateX(-50%) scale(0.65);
   }
+}
+
+/* Libreta docente: sombra en columna fija al hacer scroll horizontal */
+.libreta-tabla-scroll .libreta-sticky-col {
+  box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.45);
 }

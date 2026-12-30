@@ -10,6 +10,7 @@ export function AuthHydration() {
 
   useEffect(() => {
     if (!hasHydrated) return;
+    if (useAuthStore.getState().usuario == null) return;
     void syncSession();
   }, [hasHydrated, syncSession]);
 

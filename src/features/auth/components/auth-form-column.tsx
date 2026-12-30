@@ -19,7 +19,7 @@ export function AuthFormColumn({
   return (
     <div
       className={cn(
-        "login-form-column relative flex min-w-0 flex-col items-center justify-center px-4 py-4 max-lg:py-3.5 sm:px-8 lg:min-h-full lg:overflow-hidden lg:py-8",
+        "login-form-column relative flex min-w-0 flex-col items-center justify-center overscroll-contain px-4 py-4 max-lg:py-3.5 sm:px-8 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:py-8",
         compact && "login-form-column--compact",
         className,
       )}

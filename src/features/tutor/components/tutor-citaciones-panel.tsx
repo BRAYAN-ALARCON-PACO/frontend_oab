@@ -2,18 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { nombreDocenteCorto } from "@/features/tutor/lib/horario-display";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import type { CitacionTutor } from "@/schemas/tutor-citaciones.schema";
 import {
   AvisoReferenciaAusente,
   avisoReferenciaAusenteVisible,
-  propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
 import { tutorService } from "@/services/tutor.service";
@@ -94,13 +90,6 @@ function TutorCitacionesPanelInner({ idEstudiante }: { idEstudiante: number }) {
   const visibles = tab === "proximas" ? proximas : historial;
 
   const cargado = !loading && error == null;
-  useDestacarReferencia({
-    ref,
-    items: visibles,
-    cargado,
-    getId: getIdCitacion,
-    limpiar,
-  });
   const avisoAusente = avisoReferenciaAusenteVisible(
     ref,
     cargado,
@@ -108,22 +97,14 @@ function TutorCitacionesPanelInner({ idEstudiante }: { idEstudiante: number }) {
     getIdCitacion,
   );
 
-  if (loading) {
-    return (
-      <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-40 w-full" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <Card>
-        <CardContent className="py-8 text-sm text-muted-foreground">{error}</CardContent>
-      </Card>
-    );
-  }
+  const vacioTitulo =
+    tab === "proximas"
+      ? "Sin citaciones próximas"
+      : "Sin historial de citaciones";
+  const vacioDesc =
+    tab === "proximas"
+      ? "No hay citaciones programadas próximas."
+      : "No hay citaciones en el historial de la gestión actual.";
 
   return (
     <div className="space-y-4">
@@ -157,46 +138,37 @@ function TutorCitacionesPanelInner({ idEstudiante }: { idEstudiante: number }) {
         ))}
       </div>
 
-      {!visibles.length ? (
-        <Card>
-          <CardContent className="py-8 text-sm text-muted-foreground">
-            {tab === "proximas"
-              ? "No hay citaciones programadas próximas."
-              : "No hay citaciones en el historial de la gestión actual."}
-          </CardContent>
-        </Card>
-      ) : (
-        <ul className="space-y-3">
-          {visibles.map((c) => {
-            const esProxima = tab === "proximas";
-            return (
-              <li key={c.idCitacion} {...propsReferencia(c.idCitacion)}>
-                <Card
-                  className={cn(
-                    esProxima && "border-marino-600/40 bg-muted/20",
-                  )}
-                >
-                  <CardHeader className="pb-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <CardTitle className="text-base">{c.objetivo}</CardTitle>
-                      <Badge variant={esProxima ? "default" : "muted"}>
-                        {c.estado}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Cita: {c.fechaCita} · Emisión: {c.fechaEmision} ·{" "}
-                      {nombreDocenteCorto(c.docente)}
-                    </p>
-                  </CardHeader>
-                  <CardContent className="text-sm text-muted-foreground">
-                    {c.motivo}
-                  </CardContent>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <ListaTarjetas
+        items={visibles}
+        claveDe={(c) => c.idCitacion}
+        fechaDe={(c) => c.fechaCita}
+        referenciaId={ref}
+        referenciaGetId={getIdCitacion}
+        referenciaCargado={cargado}
+        onReferenciaLimpiar={limpiar}
+        cargando={loading}
+        error={error}
+        onReintentar={() => void cargar()}
+        vacio={{ titulo: vacioTitulo, descripcion: vacioDesc }}
+        renderItem={(c) => {
+          const esProxima = tab === "proximas";
+          return (
+            <ItemLista
+              titulo={c.objetivo}
+              descripcion={c.motivo}
+              fecha={c.fechaCita}
+              estado={{ tipo: "citacion", valor: c.estado }}
+              meta={
+                <span>
+                  Emisión {c.fechaEmision} · {nombreDocenteCorto(c.docente)}
+                </span>
+              }
+              destacado={c.idCitacion}
+              className={cn(esProxima && "border-marino-600/40 bg-muted/20")}
+            />
+          );
+        }}
+      />
     </div>
   );
 }

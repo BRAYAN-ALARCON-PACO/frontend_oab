@@ -2,19 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { nombreDocenteCorto } from "@/features/tutor/lib/horario-display";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import type { ComunicadosTutor } from "@/schemas/tutor-comunicados.schema";
 import {
   AvisoReferenciaAusente,
   avisoReferenciaAusenteVisible,
-  propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
 import { estudianteService } from "@/services/estudiante.service";
@@ -73,13 +70,6 @@ function EstudianteComunicadosPanelInner() {
 
   const todosCargados = data?.items ?? [];
   const cargado = !loading && error == null && data != null;
-  useDestacarReferencia({
-    ref,
-    items,
-    cargado,
-    getId: getIdComunicado,
-    limpiar,
-  });
   const avisoAusente = avisoReferenciaAusenteVisible(
     ref,
     cargado,
@@ -87,22 +77,7 @@ function EstudianteComunicadosPanelInner() {
     getIdComunicado,
   );
 
-  if (loading && !data) {
-    return (
-      <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-10 w-full max-w-md" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <Card>
-        <CardContent className="py-8 text-sm text-muted-foreground">{error}</CardContent>
-      </Card>
-    );
-  }
+  const muestraCargaInicial = loading && !data;
 
   return (
     <div className="space-y-4">
@@ -135,32 +110,39 @@ function EstudianteComunicadosPanelInner() {
         </div>
       </div>
 
-      {!items.length ? (
-        <Card>
-          <CardContent className="py-8 text-sm text-muted-foreground">
-            No hay comunicados para el curso y filtros seleccionados.
-          </CardContent>
-        </Card>
-      ) : (
-        <ul className="space-y-3">
-          {items.map((item) => (
-            <li key={item.idComunicado} {...propsReferencia(item.idComunicado)}>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{item.titulo}</CardTitle>
-                  <p className="text-xs text-muted-foreground">
-                    {item.fechaEvento} · {item.horaEvento.slice(0, 5)} ·{" "}
-                    {item.materia.nombre} · {nombreDocenteCorto(item.docente)}
-                  </p>
-                </CardHeader>
-                <CardContent className="whitespace-pre-wrap text-sm text-muted-foreground">
-                  {item.descripcion}
-                </CardContent>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ListaTarjetas
+        items={items}
+        claveDe={(item) => item.idComunicado}
+        fechaDe={(item) => item.fechaEvento}
+        referenciaId={ref}
+        referenciaGetId={getIdComunicado}
+        referenciaCargado={cargado}
+        onReferenciaLimpiar={limpiar}
+        cargando={muestraCargaInicial}
+        error={error}
+        onReintentar={() => void cargar()}
+        vacio={{
+          titulo: "Sin comunicados",
+          descripcion: "No hay comunicados para el curso y filtros seleccionados.",
+        }}
+        renderItem={(item) => (
+          <ItemLista
+            titulo={item.titulo}
+            fecha={item.fechaEvento}
+            meta={
+              <span>
+                {item.horaEvento.slice(0, 5)} · {item.materia.nombre} ·{" "}
+                {nombreDocenteCorto(item.docente)}
+              </span>
+            }
+            destacado={item.idComunicado}
+          >
+            <p className="whitespace-pre-wrap text-muted-foreground">
+              {item.descripcion}
+            </p>
+          </ItemLista>
+        )}
+      />
     </div>
   );
 }

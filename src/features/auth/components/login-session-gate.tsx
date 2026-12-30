@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 
 import { MENSAJE_PASSWORD_ACTUALIZADA_LOGIN } from "@/constants/auth";
@@ -18,7 +18,9 @@ export function LoginSessionGate({ children }: LoginSessionGateProps) {
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
   const usuario = useAuthStore((s) => s.usuario);
   const syncSession = useAuthStore((s) => s.syncSession);
-  const [checked, setChecked] = useState(false);
+  const probeCookieSession = useAuthStore((s) => s.probeCookieSession);
+  const [comprobandoPersistido, setComprobandoPersistido] = useState(false);
+  const inicioSesionRef = useRef(false);
 
   useEffect(() => {
     if (searchParams.get("passwordActualizada") === "1") {
@@ -30,30 +32,53 @@ export function LoginSessionGate({ children }: LoginSessionGateProps) {
   }, [searchParams, router]);
 
   useEffect(() => {
-    if (!hasHydrated) return;
+    if (!hasHydrated || inicioSesionRef.current) return;
+    inicioSesionRef.current = true;
 
     let activo = true;
+    const hadStoredUser = useAuthStore.getState().usuario != null;
 
     void (async () => {
-      await syncSession();
-      if (!activo) return;
+      const next = searchParams.get("next");
 
-      const actual = useAuthStore.getState().usuario;
-      if (actual) {
-        const next = searchParams.get("next");
-        router.replace(destinoTrasLogin(actual, next));
+      if (hadStoredUser) {
+        setComprobandoPersistido(true);
+        await syncSession();
+        if (!activo) return;
+
+        const actual = useAuthStore.getState().usuario;
+        if (actual) {
+          router.replace(destinoTrasLogin(actual, next));
+          return;
+        }
+        setComprobandoPersistido(false);
         return;
       }
 
-      setChecked(true);
+      const ok = await probeCookieSession();
+      if (!activo) return;
+      if (ok) {
+        const actual = useAuthStore.getState().usuario;
+        if (actual) {
+          router.replace(destinoTrasLogin(actual, next));
+        }
+      }
     })();
 
     return () => {
       activo = false;
     };
-  }, [hasHydrated, syncSession, router, searchParams]);
+  }, [hasHydrated, syncSession, probeCookieSession, router, searchParams]);
 
-  if (!hasHydrated || !checked || usuario) {
+  if (comprobandoPersistido) {
+    return (
+      <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+        Comprobando sesión…
+      </p>
+    );
+  }
+
+  if (usuario) {
     return null;
   }
 

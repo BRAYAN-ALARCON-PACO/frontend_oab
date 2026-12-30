@@ -1,4 +1,5 @@
 import { API_ROUTES } from "@/constants/api";
+import { supervisaListSchema } from "@/schemas/supervisa.schema";
 import type { Supervisa } from "@/types/usuario";
 import { api } from "./api";
 
@@ -16,7 +17,9 @@ export type ActualizarSupervisaPayload = {
 
 export const supervisaService = {
   listar() {
-    return api.get<Supervisa[]>(API_ROUTES.supervisa.list).then((r) => r.data);
+    return api
+      .get<Supervisa[]>(API_ROUTES.supervisa.list)
+      .then((r) => supervisaListSchema.parse(r.data) as Supervisa[]);
   },
 
   listarPorEstudiante(idEstudiante: number) {

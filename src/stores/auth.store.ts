@@ -6,6 +6,7 @@ import { authService } from "@/services/auth.service";
 import type { AuthResponse, UsuarioPublico } from "@/types";
 
 let syncInFlight: Promise<void> | null = null;
+let probeInFlight: Promise<boolean> | null = null;
 
 type AuthState = {
   usuario: UsuarioPublico | null;
@@ -17,6 +18,7 @@ type AuthState = {
   setUsuario: (usuario: UsuarioPublico) => void;
   clearSession: () => void;
   syncSession: () => Promise<void>;
+  probeCookieSession: () => Promise<boolean>;
   logout: () => Promise<void>;
 };
 
@@ -55,6 +57,9 @@ export const useAuthStore = create<AuthState>()(
       },
 
       syncSession: async () => {
+        if (get().usuario == null) {
+          return;
+        }
         if (syncInFlight) {
           return syncInFlight;
         }
@@ -83,6 +88,24 @@ export const useAuthStore = create<AuthState>()(
         });
 
         return syncInFlight;
+      },
+
+      probeCookieSession: async () => {
+        if (probeInFlight) {
+          return probeInFlight;
+        }
+        probeInFlight = (async () => {
+          try {
+            const data = await authService.refresh();
+            get().setSession(data);
+            return true;
+          } catch {
+            return false;
+          }
+        })().finally(() => {
+          probeInFlight = null;
+        });
+        return probeInFlight;
       },
 
       logout: async () => {

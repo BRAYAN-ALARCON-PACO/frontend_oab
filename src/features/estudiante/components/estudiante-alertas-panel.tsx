@@ -2,27 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import {
   AvisoReferenciaAusente,
   avisoReferenciaAusenteVisible,
-  propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
 import type { AlertaEstudianteItem } from "@/schemas/estudiante-alertas.schema";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import { estudianteService } from "@/services/estudiante.service";
 import { cn } from "@/lib/utils";
-
-function varianteNivel(nivel: number): "warning" | "muted" | "default" {
-  if (nivel >= 3) return "warning";
-  if (nivel >= 2) return "default";
-  return "muted";
-}
 
 const getIdAlerta = (a: AlertaEstudianteItem) => a.idAlerta;
 
@@ -67,39 +57,12 @@ function EstudianteAlertasPanelInner() {
   }, [items, soloActivas]);
 
   const cargado = !loading && error == null;
-  useDestacarReferencia({
-    ref,
-    items: visibles,
-    cargado,
-    getId: getIdAlerta,
-    limpiar,
-  });
   const avisoAusente = avisoReferenciaAusenteVisible(
     ref,
     cargado,
     visibles,
     getIdAlerta,
   );
-
-  if (loading) {
-    return (
-      <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-32 w-full rounded-2xl" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-        <p>{error}</p>
-        <Button type="button" size="sm" onClick={() => void cargar()}>
-          Reintentar
-        </Button>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-4">
@@ -114,37 +77,36 @@ function EstudianteAlertasPanelInner() {
         Solo alertas activas
       </label>
 
-      {!visibles.length ? (
-        <p className="rounded-xl border border-dashed border-border/80 py-12 text-center text-sm text-muted-foreground">
-          No hay alertas para mostrar.
-        </p>
-      ) : (
-        <ul className="space-y-3">
-          {visibles.map((alerta) => (
-            <li
-              key={alerta.idAlerta}
-              {...propsReferencia(alerta.idAlerta)}
-              className={cn(
-                "rounded-xl border border-border/70 bg-card/60 p-4 transition-colors hover:border-celeste-400/30",
-                !alerta.estado && "opacity-70",
-              )}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <Badge variant={varianteNivel(alerta.nivel)}>
-                  Nivel {alerta.nivel}
-                </Badge>
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  {alerta.fecha}
-                </span>
-              </div>
-              <p className="mt-2 text-sm leading-relaxed">{alerta.motivo}</p>
-              {!alerta.estado ? (
-                <p className="mt-2 text-xs text-muted-foreground">Cerrada</p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ListaTarjetas
+        items={visibles}
+        claveDe={(a) => a.idAlerta}
+        fechaDe={(a) => a.fecha}
+        referenciaId={ref}
+        referenciaGetId={getIdAlerta}
+        referenciaCargado={cargado}
+        onReferenciaLimpiar={limpiar}
+        cargando={loading}
+        error={error}
+        onReintentar={() => void cargar()}
+        vacio={{
+          titulo: "No hay alertas",
+          descripcion: "No hay alertas para mostrar con los filtros actuales.",
+        }}
+        renderItem={(alerta) => (
+          <ItemLista
+            titulo="Alerta académica"
+            descripcion={alerta.motivo}
+            fecha={alerta.fecha}
+            estado={{ tipo: "alerta", valor: alerta.nivel }}
+            destacado={alerta.idAlerta}
+            className={cn(!alerta.estado && "opacity-70")}
+          >
+            {!alerta.estado ? (
+              <p className="text-xs text-muted-foreground">Cerrada</p>
+            ) : null}
+          </ItemLista>
+        )}
+      />
     </div>
   );
 }

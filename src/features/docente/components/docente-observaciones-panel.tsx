@@ -3,11 +3,12 @@
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { useCallback, useMemo, useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { DocenteEstudianteMateriaSelect } from "@/features/docente/components/docente-estudiante-materia-select";
 import { DocenteMateriaSelect } from "@/features/docente/components/docente-materia-context-select";
-import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
 import { FiltroCursoDocente } from "@/features/docente/components/filtro-curso-docente";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
 import { useContextoDocente } from "@/hooks/use-contexto-docente";
@@ -28,6 +29,12 @@ function nombreEstudiante(obs: {
   return [u.paterno, u.materno, u.nombre].filter(Boolean).join(" ");
 }
 
+function badgeTipoObs(tipo: string) {
+  const variant =
+    tipo === "GRAVE" ? "warning" : tipo === "FELICITACION" ? "success" : "muted";
+  return <Badge variant={variant}>{tipo}</Badge>;
+}
+
 export function DocenteObservacionesPanel() {
   useContextoDocente();
   const usuario = useAuthStore((s) => s.usuario);
@@ -37,6 +44,7 @@ export function DocenteObservacionesPanel() {
     useDocenteStore.getState().idMateria,
   );
   const [items, setItems] = useState<Awaited<ReturnType<typeof fetchObservacionesDocente>>>([]);
+  const [listo, setListo] = useState(false);
   const [busqueda, setBusqueda] = useState("");
   const [idEstudiante, setIdEstudiante] = useState<number | null>(null);
   const [form, setForm] = useState({
@@ -48,10 +56,13 @@ export function DocenteObservacionesPanel() {
 
   const cargar = useCallback(async () => {
     if (!usuario) return;
+    setListo(false);
     try {
       setItems(await fetchObservacionesDocente(usuario.idUsuario));
     } catch (e) {
       toast.error(mensajeDesdeApi(e));
+    } finally {
+      setListo(true);
     }
   }, [usuario]);
 
@@ -150,22 +161,35 @@ export function DocenteObservacionesPanel() {
           Guardar
         </Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {filtrados.map((o) => (
-          <DocenteFeedCard
-            key={o.idObservacion}
-            title={nombreEstudiante(o)}
-            subtitle={o.motivo}
+      <ListaTarjetas
+        items={filtrados}
+        claveDe={(o) => o.idObservacion}
+        fechaDe={(o) => o.fecha}
+        cargando={!!usuario && !listo}
+        vacio={{
+          titulo: "Sin observaciones",
+          descripcion: "No hay observaciones que coincidan con la búsqueda.",
+        }}
+        renderItem={(o) => (
+          <ItemLista
+            titulo={nombreEstudiante(o)}
+            descripcion={o.motivo}
             fecha={o.fecha}
-            chips={[
-              { label: o.tipo, variant: o.tipo === "GRAVE" ? "warn" : "ok" },
-              ...(o.materia ? [{ label: o.materia.nombre }] : []),
-            ]}
+            meta={<MetaObservacion tipo={o.tipo} materia={o.materia?.nombre} />}
           >
             {o.descripcion}
-          </DocenteFeedCard>
-        ))}
-      </div>
+          </ItemLista>
+        )}
+      />
+    </div>
+  );
+}
+
+function MetaObservacion({ tipo, materia }: { tipo: string; materia?: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {badgeTipoObs(tipo)}
+      {materia ? <span>{materia}</span> : null}
     </div>
   );
 }

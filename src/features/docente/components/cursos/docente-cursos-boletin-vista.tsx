@@ -8,6 +8,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { DataTable, type ColumnaTabla } from "@/components/shared/data-table";
 import { buildCursosHref } from "@/features/docente/components/cursos/docente-cursos-query";
 import { notaEsReprobada } from "@/features/docente/components/cursos/cualitativo.util";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
@@ -69,6 +70,100 @@ export function DocenteCursosBoletinVista({
     [data],
   );
 
+  type BoletinFila = DocenteBoletinMateria["filas"][number];
+  type FilaIndice = { fila: BoletinFila; index: number };
+
+  const filasConIndice = useMemo((): FilaIndice[] => {
+    if (!data) return [];
+    return data.filas.map((fila, index) => ({ fila, index }));
+  }, [data]);
+
+  const columnasTabla = useMemo((): ColumnaTabla<FilaIndice>[] => {
+    if (!data) return [];
+
+    const trimCols: ColumnaTabla<FilaIndice>[] = data.trimestres.map((t, idx) => ({
+      id: `trim-${t.idTrimestre}`,
+      encabezado: `${t.numero}T`,
+      alineacion: "center",
+      celda: ({ fila }) => {
+        const n = fila.notasTrimestre[idx];
+        return (
+          <span className={cn(notaEsReprobada(n) && "font-semibold text-rose-500")}>
+            {n != null ? n.toFixed(1) : "—"}
+          </span>
+        );
+      },
+    }));
+
+    return [
+      {
+        id: "num",
+        encabezado: "N°",
+        alineacion: "center",
+        celda: ({ index }) => index + 1,
+      },
+      {
+        id: "nombre",
+        encabezado: "Apellidos y nombres",
+        principal: true,
+        ordenable: true,
+        valorOrden: ({ fila }) => fila.nombre,
+        celda: ({ fila }) => fila.nombre,
+      },
+      {
+        id: "rude",
+        encabezado: "RUDE",
+        ordenable: true,
+        valorOrden: ({ fila }) => fila.rude,
+        celda: ({ fila }) => (
+          <span className="text-xs text-muted-foreground">{fila.rude}</span>
+        ),
+      },
+      ...trimCols,
+      {
+        id: "anual",
+        encabezado: "Anual",
+        alineacion: "center",
+        celda: ({ fila }) => (
+          <span
+            className={cn(
+              "font-medium",
+              notaEsReprobada(fila.notaAnual) && "text-rose-500",
+            )}
+          >
+            {fila.notaAnual != null ? fila.notaAnual.toFixed(1) : "—"}
+          </span>
+        ),
+      },
+      {
+        id: "estado",
+        encabezado: "Estado",
+        alineacion: "center",
+        ordenable: true,
+        valorOrden: ({ fila }) => fila.estadoAnual ?? "",
+        celda: ({ fila }) => (
+          <span
+            className={cn(
+              "text-xs font-semibold uppercase",
+              fila.estadoAnual === "REPROBADO" && "text-rose-500",
+              fila.estadoAnual === "PROMOVIDO" && "text-emerald-600",
+            )}
+          >
+            {fila.estadoAnual ?? "—"}
+          </span>
+        ),
+      },
+      {
+        id: "obs",
+        encabezado: "OBS",
+        alineacion: "center",
+        celda: () => (
+          <span className="text-xs text-muted-foreground">Próximamente</span>
+        ),
+      },
+    ];
+  }, [data]);
+
   return (
     <div className="space-y-6">
       <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1 text-muted-foreground">
@@ -92,67 +187,16 @@ export function DocenteCursosBoletinVista({
 
           <BoletinBarrasChart chartData={chartData} />
 
-          <div className="overflow-x-auto rounded-xl border border-white/10">
-            <table className="w-full min-w-[640px] border-collapse text-sm">
-              <thead>
-                <tr className="border-b bg-muted/40 text-left text-xs uppercase tracking-wide">
-                  <th className="px-2 py-2">N°</th>
-                  <th className="px-2 py-2">Apellidos y nombres</th>
-                  <th className="px-2 py-2">RUDE</th>
-                  {data.trimestres.map((t) => (
-                    <th key={t.idTrimestre} className="px-2 py-2 text-center">
-                      {t.numero}T
-                    </th>
-                  ))}
-                  <th className="px-2 py-2 text-center">Anual</th>
-                  <th className="px-2 py-2 text-center">Estado</th>
-                  <th className="px-2 py-2 text-center text-muted-foreground">OBS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.filas.map((fila, i) => (
-                  <tr key={fila.idInscripcion} className="border-b border-border/50">
-                    <td className="px-2 py-1.5">{i + 1}</td>
-                    <td className="px-2 py-1.5">{fila.nombre}</td>
-                    <td className="px-2 py-1.5 text-xs text-muted-foreground">
-                      {fila.rude}
-                    </td>
-                    {fila.notasTrimestre.map((n, idx) => (
-                      <td
-                        key={idx}
-                        className={cn(
-                          "px-2 py-1.5 text-center",
-                          notaEsReprobada(n) && "font-semibold text-rose-500",
-                        )}
-                      >
-                        {n != null ? n.toFixed(1) : "—"}
-                      </td>
-                    ))}
-                    <td
-                      className={cn(
-                        "px-2 py-1.5 text-center font-medium",
-                        notaEsReprobada(fila.notaAnual) && "text-rose-500",
-                      )}
-                    >
-                      {fila.notaAnual != null ? fila.notaAnual.toFixed(1) : "—"}
-                    </td>
-                    <td
-                      className={cn(
-                        "px-2 py-1.5 text-center text-xs font-semibold uppercase",
-                        fila.estadoAnual === "REPROBADO" && "text-rose-500",
-                        fila.estadoAnual === "PROMOVIDO" && "text-emerald-600",
-                      )}
-                    >
-                      {fila.estadoAnual ?? "—"}
-                    </td>
-                    <td className="px-2 py-1.5 text-center text-xs text-muted-foreground">
-                      Próximamente
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columnas={columnasTabla}
+            datos={filasConIndice}
+            clave={({ fila }) => fila.idInscripcion}
+            cargando={loading}
+            sinPaginacion
+            etiquetaFilas="estudiantes"
+            contenedorClassName="border-white/10"
+            vacio={{ titulo: "Sin estudiantes en el boletín" }}
+          />
         </>
       ) : null}
     </div>

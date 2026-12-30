@@ -27,11 +27,13 @@ export function DocenteLibretaTabla({
   );
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-950/50">
-      <table className="min-w-max border-collapse text-xs">
-        <thead>
+    <div className="libreta-tabla-scroll overflow-x-auto rounded-xl border border-white/10 bg-slate-950/50">
+      <table className="min-w-max border-collapse text-sm">
+        <thead className="sticky top-0 z-20">
           <tr className="border-b border-white/10 bg-violet-950/30 text-left uppercase tracking-wide text-violet-200/80">
-            <th className="sticky left-0 z-10 bg-slate-950 px-2 py-2">Estudiante</th>
+            <th className="libreta-sticky-col sticky left-0 z-30 bg-slate-950 px-2 py-2">
+              Estudiante
+            </th>
             {data.categorias.map((cat) => {
               const estilo = estiloCategoria(cat.nombre);
               return (
@@ -57,8 +59,8 @@ export function DocenteLibretaTabla({
             <th className="border-l border-white/10 px-2 py-2">Nota trim.</th>
             <th className="px-2 py-2">Cualitativo</th>
           </tr>
-          <tr className="border-b border-white/10 text-muted-foreground">
-            <th className="sticky left-0 z-10 bg-slate-950 px-2 py-1" />
+          <tr className="border-b border-white/10 bg-slate-950/95 text-muted-foreground">
+            <th className="libreta-sticky-col sticky left-0 z-30 bg-slate-950 px-2 py-1" />
             {data.categorias.map((cat) => (
               <Fragment key={`h-act-${cat.idCategoria}`}>
                 {cat.actividades.map((act) => (
@@ -83,7 +85,7 @@ export function DocenteLibretaTabla({
             const edits = notasEdit[fila.idInscripcion] ?? {};
             return (
               <tr key={fila.idInscripcion} className="border-b border-white/5">
-                <td className="sticky left-0 z-10 max-w-[160px] bg-slate-950 px-2 py-1.5 font-medium">
+                <td className="libreta-sticky-col sticky left-0 z-10 max-w-[160px] bg-slate-950 px-2 py-1.5 font-medium">
                   {fila.nombre}
                 </td>
                 {data.categorias.map((cat) => (

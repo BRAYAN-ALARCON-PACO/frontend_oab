@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { FiltroCursoDocente } from "@/features/docente/components/filtro-curso-docente";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
 import { useContextoDocente } from "@/hooks/use-contexto-docente";
@@ -22,9 +22,7 @@ import toast from "react-hot-toast";
 import {
   AvisoReferenciaAusente,
   avisoReferenciaAusenteVisible,
-  propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
 
@@ -113,6 +111,7 @@ function DocentePermisosPanelInner() {
   const gestion = useDocenteStore((s) => s.gestion);
   const curso = useDocenteStore((s) => s.curso);
   const [data, setData] = useState<PermisoResp | null>(null);
+  const [cargando, setCargando] = useState(false);
   const [modo, setModo] = useState<ModoFiltro>("hoy");
   const [fecha, setFecha] = useState(() => fechaHoyLaPaz());
   const [desde, setDesde] = useState("");
@@ -128,6 +127,7 @@ function DocentePermisosPanelInner() {
 
   const cargar = useCallback(async () => {
     if (!curso) return;
+    setCargando(true);
     try {
       setData(
         (await fetchPermisosCurso(curso.idGrado, curso.idParalelo, {
@@ -137,6 +137,8 @@ function DocentePermisosPanelInner() {
       );
     } catch (e) {
       toast.error(mensajeDesdeApi(e));
+    } finally {
+      setCargando(false);
     }
   }, [curso, fecha, desde, gestion, hasta, modo]);
 
@@ -152,14 +154,7 @@ function DocentePermisosPanelInner() {
     return out;
   }, [data]);
 
-  const cargado = curso != null && data != null;
-  useDestacarReferencia({
-    ref,
-    items: tarjetas,
-    cargado,
-    getId: getIdPermisoTarjeta,
-    limpiar,
-  });
+  const cargado = curso != null && data != null && !cargando;
   const avisoAusente = avisoReferenciaAusenteVisible(
     ref,
     cargado,
@@ -262,38 +257,41 @@ function DocentePermisosPanelInner() {
           </p>
         ) : null}
       </div>
-      <div className="grid gap-4">
-        {tarjetas.length ? (
-          tarjetas.map((t) => (
-            <div
-              key={t.permiso.idPermiso}
-              {...propsReferencia(t.permiso.idPermiso)}
-            >
-              <DocenteFeedCard
-              title={t.estudiante}
-              subtitle={t.permiso.motivo}
-              chips={[{ label: t.permiso.estado }]}
-            >
-              <p className="text-xs">
-                {t.permiso.fechaInicio} → {t.permiso.fechaFin}
+      <ListaTarjetas
+        items={tarjetas}
+        claveDe={(t) => t.permiso.idPermiso}
+        fechaDe={(t) => t.permiso.fechaInicio}
+        referenciaId={ref}
+        referenciaGetId={getIdPermisoTarjeta}
+        referenciaCargado={cargado}
+        onReferenciaLimpiar={limpiar}
+        cargando={cargando}
+        vacio={{
+          titulo: "Sin permisos",
+          descripcion: "No hay permisos aprobados para el filtro seleccionado.",
+        }}
+        renderItem={(t) => (
+          <ItemLista
+            titulo={t.estudiante}
+            descripcion={t.permiso.motivo}
+            fecha={t.permiso.fechaInicio}
+            estado={{ tipo: "permiso", valor: t.permiso.estado }}
+            destacado={t.permiso.idPermiso}
+          >
+            <p className="text-xs">
+              {t.permiso.fechaInicio} → {t.permiso.fechaFin}
+            </p>
+            <p className="text-xs">
+              Autorizado por: {nombreAdmin(t.permiso.administrador)}
+            </p>
+            {t.permiso.fechasAsistencia.length ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Días con permiso: {t.permiso.fechasAsistencia.join(", ")}
               </p>
-              <p className="text-xs">
-                Autorizado por: {nombreAdmin(t.permiso.administrador)}
-              </p>
-              {t.permiso.fechasAsistencia.length ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Días con permiso: {t.permiso.fechasAsistencia.join(", ")}
-                </p>
-              ) : null}
-            </DocenteFeedCard>
-            </div>
-          ))
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            No hay permisos aprobados para el filtro seleccionado.
-          </p>
+            ) : null}
+          </ItemLista>
         )}
-      </div>
+      />
     </div>
   );
 }

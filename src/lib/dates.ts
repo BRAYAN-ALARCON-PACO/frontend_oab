@@ -47,6 +47,8 @@ export function vigenciaTrimestre(
   return "en_curso";
 }
 
+export { fechaRelativa as etiquetaFecha } from "@/features/notificacion/lib/fecha-relativa";
+
 export function etiquetaVigencia(vigencia: TrimestreVigencia): string {
   switch (vigencia) {
     case "en_curso":

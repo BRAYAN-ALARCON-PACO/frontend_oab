@@ -22,7 +22,9 @@ export function AuthExperienceShell({
     >
       <LoginMobileThemeControls />
       <LoginBrandPanel className="shrink-0 max-lg:min-h-0 lg:h-full lg:min-h-0" />
-      {rightColumn}
+      <div className="flex min-h-0 min-w-0 flex-col max-lg:contents lg:h-full lg:overflow-hidden">
+        {rightColumn}
+      </div>
     </div>
   );
 }

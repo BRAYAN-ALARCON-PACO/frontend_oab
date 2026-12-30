@@ -2,13 +2,18 @@
 
 import type React from "react";
 import { Pencil, Plus } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
 
-import { Badge } from "@/components/ui/badge";
+import { BadgeEstado } from "@/components/shared/badge-estado";
+import {
+  DataTable,
+  type AccionTabla,
+  type ColumnaTabla,
+} from "@/components/shared/data-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -54,7 +59,7 @@ export function RolesPanel() {
 
   useCargarDatos(cargar, [cargar]);
 
-  const abrirEditar = (rol: Rol) => {
+  const abrirEditar = useCallback((rol: Rol) => {
     setEditando(rol);
     editarForm.reset({
       nombre: rol.nombre,
@@ -62,7 +67,59 @@ export function RolesPanel() {
       activo: rol.activo,
     });
     setModal("editar");
-  };
+  }, [editarForm]);
+
+  const columnas = useMemo((): ColumnaTabla<Rol>[] => {
+    return [
+      {
+        id: "nombre",
+        encabezado: "Nombre",
+        principal: true,
+        ordenable: true,
+        valorOrden: (rol) => rol.nombre,
+        celda: (rol) => <span className="font-medium">{rol.nombre}</span>,
+      },
+      {
+        id: "descripcion",
+        encabezado: "Descripción",
+        ordenable: true,
+        valorOrden: (rol) => rol.descripcion ?? "",
+        celda: (rol) => (
+          <span className="text-muted-foreground">{rol.descripcion ?? "—"}</span>
+        ),
+      },
+      {
+        id: "estado",
+        encabezado: "Estado",
+        ordenable: true,
+        valorOrden: (rol) => rol.activo,
+        celda: (rol) => <BadgeEstado tipo="usuario" valor={rol.activo} />,
+      },
+      {
+        id: "creado",
+        encabezado: "Creado",
+        ordenable: true,
+        valorOrden: (rol) => rol.fechaCreacion,
+        celda: (rol) => (
+          <span className="text-xs text-muted-foreground">
+            {new Date(rol.fechaCreacion).toLocaleString()}
+          </span>
+        ),
+      },
+    ];
+  }, []);
+
+  const acciones = useCallback(
+    (rol: Rol): AccionTabla<Rol>[] => [
+      {
+        id: "editar",
+        etiqueta: "Editar",
+        icono: Pencil,
+        onClick: () => abrirEditar(rol),
+      },
+    ],
+    [abrirEditar],
+  );
 
   const crear = crearForm.handleSubmit(async (values) => {
     setSaving(true);
@@ -126,53 +183,16 @@ export function RolesPanel() {
         </Button>
       </CardHeader>
       <CardContent>
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Nombre</th>
-                <th className="px-4 py-3">Descripción</th>
-                <th className="px-4 py-3">Estado</th>
-                <th className="px-4 py-3">Creado</th>
-                <th className="px-4 py-3 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                    Cargando…
-                  </td>
-                </tr>
-              ) : (
-                roles.map((rol) => (
-                  <tr key={rol.idRol} className="border-t border-border/70">
-                    <td className="px-4 py-3 font-medium">{rol.nombre}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {rol.descripcion ?? "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      {rol.activo ? (
-                        <Badge variant="success">Activo</Badge>
-                      ) : (
-                        <Badge variant="muted">Inactivo</Badge>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
-                      {new Date(rol.fechaCreacion).toLocaleString()}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Button type="button" size="sm" variant="secondary" onClick={() => abrirEditar(rol)}>
-                        <Pencil className="size-3.5" />
-                        Editar
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columnas={columnas}
+          datos={roles}
+          clave={(rol) => rol.idRol}
+          cargando={loading}
+          sinPaginacion
+          etiquetaFilas="roles"
+          vacio={{ titulo: "Sin roles", descripcion: "Crea el primer rol con el botón de arriba." }}
+          acciones={acciones}
+        />
       </CardContent>
 
       <Modal open={modal === "crear"} onClose={() => setModal(null)} title="Crear rol">

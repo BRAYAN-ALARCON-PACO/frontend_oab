@@ -4,9 +4,10 @@ import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import {
@@ -18,9 +19,7 @@ import { useAdminStore } from "@/stores/admin.store";
 import {
   AvisoReferenciaAusente,
   avisoReferenciaAusenteVisible,
-  propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
 
@@ -95,13 +94,6 @@ function AdminPsicologoCitacionesPanelInner() {
   }, [citaciones, busqueda]);
 
   const cargado = listo;
-  useDestacarReferencia({
-    ref,
-    items: filtrados,
-    cargado,
-    getId: getIdCitacion,
-    limpiar,
-  });
   const avisoAusente = avisoReferenciaAusenteVisible(
     ref,
     cargado,
@@ -197,45 +189,43 @@ function AdminPsicologoCitacionesPanelInner() {
         className="max-w-sm"
       />
 
-      <ListaCitaciones filtrados={filtrados} />
-    </div>
-  );
-}
-
-function ListaCitaciones({
-  filtrados,
-}: {
-  filtrados: Awaited<
-    ReturnType<typeof fetchAdminOrientacionCitaciones>
-  >["citaciones"];
-}) {
-  if (filtrados.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No hay citaciones registradas para sexto de secundaria en esta gestión.
-      </p>
-    );
-  }
-  return (
-    <div className="space-y-3">
-      {filtrados.map((c) => (
-        <div key={c.idCitacion} {...propsReferencia(c.idCitacion)}>
-        <DocenteFeedCard
-          title={c.nombreEstudiante}
-          subtitle={`Paralelo ${c.paralelo} · ${c.estado}`}
-          fecha={c.fechaCita}
-          chips={[{ label: "Orientación", variant: "default" }]}
-        >
-          <p>{c.objetivo}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Motivo: {c.motivo}
-            <br />
-            Emitida {c.fechaEmision}
-            {c.docenteCitador ? ` · canal docente: ${c.docenteCitador}` : ""}
-          </p>
-        </DocenteFeedCard>
-        </div>
-      ))}
+      <ListaTarjetas
+        items={filtrados}
+        claveDe={getIdCitacion}
+        fechaDe={(c) => c.fechaCita}
+        referenciaId={ref}
+        referenciaGetId={getIdCitacion}
+        referenciaCargado={cargado}
+        onReferenciaLimpiar={limpiar}
+        cargando={!listo}
+        vacio={{
+          titulo: "Sin citaciones",
+          descripcion:
+            "No hay citaciones registradas para sexto de secundaria en esta gestión.",
+        }}
+        renderItem={(c) => (
+          <ItemLista
+            titulo={c.nombreEstudiante}
+            descripcion={c.objetivo}
+            fecha={c.fechaCita}
+            estado={{ tipo: "citacion", valor: c.estado }}
+            meta={
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span>Paralelo {c.paralelo}</span>
+                <Badge variant="muted">Orientación</Badge>
+              </div>
+            }
+            destacado={c.idCitacion}
+          >
+            <p className="text-xs text-muted-foreground">
+              Motivo: {c.motivo}
+              <br />
+              Emitida {c.fechaEmision}
+              {c.docenteCitador ? ` · canal docente: ${c.docenteCitador}` : ""}
+            </p>
+          </ItemLista>
+        )}
+      />
     </div>
   );
 }

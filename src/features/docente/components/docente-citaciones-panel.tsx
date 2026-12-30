@@ -5,9 +5,9 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { DocenteEstudianteMateriaSelect } from "@/features/docente/components/docente-estudiante-materia-select";
 import { DocenteMateriaSelect } from "@/features/docente/components/docente-materia-context-select";
-import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import {
@@ -21,9 +21,7 @@ import toast from "react-hot-toast";
 import {
   AvisoReferenciaAusente,
   avisoReferenciaAusenteVisible,
-  propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
 
@@ -85,13 +83,6 @@ function DocenteCitacionesPanelInner() {
   }, [items, busqueda]);
 
   const cargado = listo && usuario != null;
-  useDestacarReferencia({
-    ref,
-    items: filtrados,
-    cargado,
-    getId: getIdCitacion,
-    limpiar,
-  });
   const avisoAusente = avisoReferenciaAusenteVisible(
     ref,
     cargado,
@@ -174,32 +165,41 @@ function DocenteCitacionesPanelInner() {
           Registrar citación
         </Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {filtrados.map((c) => {
+      <ListaTarjetas
+        items={filtrados}
+        claveDe={(c) => c.idCitacion}
+        fechaDe={(c) => c.fechaCita}
+        referenciaId={ref}
+        referenciaGetId={getIdCitacion}
+        referenciaCargado={cargado}
+        onReferenciaLimpiar={limpiar}
+        cargando={!!usuario && !listo}
+        vacio={{
+          titulo: "Sin citaciones",
+          descripcion: "No hay citaciones que coincidan con la búsqueda.",
+        }}
+        renderItem={(c) => {
           const u = c.inscripcion?.estudiante?.usuario;
           const estudiante = u
             ? [u.paterno, u.materno, u.nombre].filter(Boolean).join(" ")
             : "Estudiante";
           const cursoLbl = c.inscripcion?.paralelo
             ? `${c.inscripcion.paralelo.grado?.nombre ?? ""} ${c.inscripcion.paralelo.nombre}`.trim()
-            : undefined;
+            : null;
           return (
-            <div key={c.idCitacion} {...propsReferencia(c.idCitacion)}>
-              <DocenteFeedCard
-                title={estudiante}
-                subtitle={c.objetivo}
-                fecha={c.fechaCita}
-                chips={[
-                  { label: c.estado },
-                  ...(cursoLbl ? [{ label: cursoLbl }] : []),
-                ]}
-              >
-                {c.motivo}
-              </DocenteFeedCard>
-            </div>
+            <ItemLista
+              titulo={estudiante}
+              descripcion={c.objetivo}
+              fecha={c.fechaCita}
+              estado={{ tipo: "citacion", valor: c.estado }}
+              meta={cursoLbl ? <span>{cursoLbl}</span> : undefined}
+              destacado={c.idCitacion}
+            >
+              {c.motivo}
+            </ItemLista>
           );
-        })}
-      </div>
+        }}
+      />
     </div>
   );
 }

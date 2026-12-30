@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { AdminCursoFiltros } from "@/features/admin/components/admin-curso-filtros";
+import { BadgeEstado } from "@/components/shared/badge-estado";
+import { DataTable, type ColumnaTabla } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/SectionHeader";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -21,17 +22,19 @@ import { api } from "@/services/api";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import { useAdminStore } from "@/stores/admin.store";
 
+type AlertaItem = {
+  idAlerta: number;
+  nivel: number;
+  fecha: string;
+  motivo: string;
+  estudiante: string | null;
+  curso: string | null;
+};
+
 type RiesgoResp = {
   total: number;
   porNivel: Record<string, number>;
-  items: {
-    idAlerta: number;
-    nivel: number;
-    fecha: string;
-    motivo: string;
-    estudiante: string | null;
-    curso: string | null;
-  }[];
+  items: AlertaItem[];
 };
 
 type AsistenciaResp = {
@@ -79,6 +82,50 @@ export function AdminReportesPanel({ vista }: { vista?: string }) {
     void cargarRiesgo();
     void cargarAsistencia();
   }, [vista, cargarRiesgo, cargarAsistencia]);
+
+  const alertas = useMemo(
+    () => (riesgo?.items ?? []).slice(0, 50),
+    [riesgo?.items],
+  );
+
+  const columnasAlertas = useMemo((): ColumnaTabla<AlertaItem>[] => {
+    return [
+      {
+        id: "nivel",
+        encabezado: "Nivel",
+        ordenable: true,
+        valorOrden: (a) => a.nivel,
+        celda: (a) => <BadgeEstado tipo="alerta" valor={a.nivel} />,
+      },
+      {
+        id: "estudiante",
+        encabezado: "Estudiante",
+        principal: true,
+        ordenable: true,
+        valorOrden: (a) => a.estudiante ?? "",
+        celda: (a) => a.estudiante ?? "—",
+      },
+      {
+        id: "curso",
+        encabezado: "Curso",
+        ordenable: true,
+        valorOrden: (a) => a.curso ?? "",
+        celda: (a) => a.curso ?? "—",
+      },
+      {
+        id: "motivo",
+        encabezado: "Motivo",
+        celda: (a) => <span className="block max-w-xs truncate">{a.motivo}</span>,
+      },
+      {
+        id: "fecha",
+        encabezado: "Fecha",
+        ordenable: true,
+        valorOrden: (a) => a.fecha,
+        celda: (a) => a.fecha,
+      },
+    ];
+  }, []);
 
   if (vista === "indicadores") {
     return (
@@ -181,33 +228,18 @@ export function AdminReportesPanel({ vista }: { vista?: string }) {
         <CardHeader>
           <CardTitle className="text-base">Detalle de alertas</CardTitle>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="px-2 py-2">Nivel</th>
-                <th className="px-2 py-2">Estudiante</th>
-                <th className="px-2 py-2">Curso</th>
-                <th className="px-2 py-2">Motivo</th>
-                <th className="px-2 py-2">Fecha</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(riesgo?.items ?? []).slice(0, 50).map((a) => (
-                <tr key={a.idAlerta} className="border-t border-border">
-                  <td className="px-2 py-2">
-                    <Badge variant={a.nivel >= 3 ? "warning" : "muted"}>
-                      {a.nivel}
-                    </Badge>
-                  </td>
-                  <td className="px-2 py-2">{a.estudiante ?? "—"}</td>
-                  <td className="px-2 py-2">{a.curso ?? "—"}</td>
-                  <td className="max-w-xs truncate px-2 py-2">{a.motivo}</td>
-                  <td className="px-2 py-2">{a.fecha}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <CardContent>
+          <DataTable
+            columnas={columnasAlertas}
+            datos={alertas}
+            clave={(a) => a.idAlerta}
+            sinPaginacion
+            etiquetaFilas="alertas"
+            vacio={{
+              titulo: "Sin alertas",
+              descripcion: "No hay alertas en el detalle para esta consulta.",
+            }}
+          />
         </CardContent>
       </Card>
     </div>

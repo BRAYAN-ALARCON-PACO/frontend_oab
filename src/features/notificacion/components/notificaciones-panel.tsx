@@ -6,10 +6,12 @@ import { CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { ItemLista } from "@/components/shared/lista-tarjetas";
+import { EstadoCarga } from "@/components/shared/estado-carga";
+import { EstadoError } from "@/components/shared/estado-error";
+import { EstadoVacio } from "@/components/shared/estado-vacio";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { normalizarNombreRol } from "@/constants/roles";
-import { NotificacionItem } from "@/features/notificacion/components/notificacion-item";
 import { useAhora } from "@/features/notificacion/hooks/use-ahora";
 import { activarNotificacion } from "@/features/notificacion/lib/activar-notificacion";
 import { agruparPorDia } from "@/features/notificacion/lib/agrupar-por-dia";
@@ -137,15 +139,6 @@ export function NotificacionesPanel() {
     });
   };
 
-  if (loading && !items.length) {
-    return (
-      <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-28 w-full rounded-2xl" />
-        <Skeleton className="h-32 w-full rounded-xl" />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <div className="glass-card space-y-4 rounded-2xl p-4 sm:p-6">
@@ -212,37 +205,42 @@ export function NotificacionesPanel() {
         </label>
       </div>
 
-      {error ? (
-        <div className="glass-card rounded-2xl px-4 py-8 text-center text-sm text-muted-foreground">
-          {error}
-          <div className="mt-3">
+      {loading && !items.length ? (
+        <EstadoCarga variante="tarjetas" />
+      ) : error && !items.length ? (
+        <EstadoError
+          descripcion={error}
+          accion={
             <Button type="button" size="sm" onClick={() => void cargar()}>
               Reintentar
             </Button>
-          </div>
-        </div>
+          }
+        />
       ) : !items.length ? (
-        <div className="glass-card rounded-2xl px-4 py-12 text-center text-sm text-muted-foreground">
-          No hay notificaciones en la gestión actual.
-        </div>
+        <EstadoVacio
+          titulo="Sin notificaciones"
+          descripcion="No hay notificaciones en la gestión actual."
+        />
       ) : (
         <div role="list" className="space-y-6">
+          {error ? (
+            <p className="text-sm text-muted-foreground">{error}</p>
+          ) : null}
           {grupos.map((grupo) => (
             <section key={grupo.titulo}>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 {grupo.titulo}
               </h3>
-              <div className="space-y-2">
-                {grupo.items.map((n, idx) => (
-                  <NotificacionItem
-                    key={n.idNotificacion}
-                    notificacion={n}
-                    variante="completa"
-                    indiceAnimacion={idx}
-                    onActivar={onActivar}
-                  />
+              <ul className="space-y-3">
+                {grupo.items.map((n) => (
+                  <li key={n.idNotificacion}>
+                    <NotificacionListaItem
+                      notificacion={n}
+                      onActivar={onActivar}
+                    />
+                  </li>
                 ))}
-              </div>
+              </ul>
             </section>
           ))}
         </div>
@@ -260,6 +258,79 @@ export function NotificacionesPanel() {
           </Button>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function NotificacionListaItem({
+  notificacion,
+  onActivar,
+}: {
+  notificacion: NotificacionMia;
+  onActivar: (notificacion: NotificacionMia) => void;
+}) {
+  const sinLeer = notificacion.esLeida !== true;
+  const estilo = estiloTipoNotificacion(notificacion.tipo);
+  const Icon = estilo.Icon;
+  const mostrarRef =
+    notificacion.tipo !== "SISTEMA" &&
+    notificacion.idReferencia != null &&
+    notificacion.idReferencia > 0;
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      className="cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={() => onActivar(notificacion)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onActivar(notificacion);
+        }
+      }}
+    >
+      <ItemLista
+        icono={
+          <span
+            className={cn(
+              "flex size-10 items-center justify-center rounded-xl shadow-sm",
+              estilo.medallion,
+            )}
+          >
+            <Icon className={cn("size-[18px]", estilo.iconColor)} aria-hidden />
+          </span>
+        }
+        titulo={
+          <span
+            className={cn(
+              sinLeer ? "font-semibold text-foreground" : "font-medium text-muted-foreground",
+            )}
+          >
+            {notificacion.titulo}
+          </span>
+        }
+        descripcion={notificacion.mensaje}
+        fecha={notificacion.fecha}
+        meta={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-muted/60 px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide dark:bg-muted/40">
+              {estilo.etiqueta}
+            </span>
+            {mostrarRef ? (
+              <span className="text-[11px] font-medium text-primary">
+                Ver {estilo.etiqueta} #{notificacion.idReferencia}
+              </span>
+            ) : null}
+            {sinLeer ? (
+              <span className="size-2 rounded-full bg-celeste-500" aria-label="No leída" />
+            ) : null}
+          </span>
+        }
+        className={cn(
+          sinLeer && "border-celeste-400/30 bg-celeste-400/5",
+        )}
+      />
     </div>
   );
 }

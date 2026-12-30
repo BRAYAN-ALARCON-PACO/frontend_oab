@@ -7,19 +7,22 @@ import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import toast from "react-hot-toast";
 
 import {
-  propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
 
 import { ResetPasswordModal } from "@/features/admin/usuarios/reset-password-modal";
 import { UsuarioFormModal } from "@/features/admin/usuarios/usuario-form-modal";
-import { Badge } from "@/components/ui/badge";
+import { BadgeEstado } from "@/components/shared/badge-estado";
+import {
+  DataTable,
+  type ColumnaTabla,
+  type AccionTabla,
+} from "@/components/shared/data-table";
+import { TablaToolbar } from "@/components/shared/tabla-toolbar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Input } from "@/components/ui/input";
 import {
   ROLES,
   ROLES_OPCIONES,
@@ -53,6 +56,7 @@ function UsuariosPanelInner() {
   const { ref, limpiar } = useReferenciaDestacada();
   const [usuarios, setUsuarios] = useState<UsuarioPublico[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [filtroRol, setFiltroRol] = useState<FiltroRol>("todos");
   const [busqueda, setBusqueda] = useState(
     () => searchParams.get("q") ?? "",
@@ -73,11 +77,14 @@ function UsuariosPanelInner() {
 
   const cargar = useCallback(async () => {
     setLoading(true);
+    setErrorCarga(null);
     try {
       const data = await usuarioService.listar();
       setUsuarios(data);
     } catch (error) {
-      toast.error(mensajeDesdeAxios(error));
+      const msg = mensajeDesdeAxios(error);
+      setErrorCarga(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -113,13 +120,89 @@ function UsuariosPanelInner() {
     });
   }, [usuarios, filtroEfectivo, textoBusqueda]);
 
-  useDestacarReferencia({
-    ref,
-    items: filtrados,
-    cargado: !loading,
-    getId: (u) => u.idUsuario,
-    limpiar,
-  });
+  const hayFiltros =
+    Boolean(busqueda.trim()) || filtroEfectivo !== "todos";
+
+  const resetPaginaKey = `${filtroEfectivo}|${busqueda}`;
+
+  const columnas = useMemo((): ColumnaTabla<UsuarioPublico>[] => {
+    return [
+      {
+        id: "usuario",
+        encabezado: "Usuario",
+        principal: true,
+        ordenable: true,
+        valorOrden: (u) => nombreCompleto(u),
+        celda: (u) => (
+          <>
+            <div className="font-medium">{nombreCompleto(u)}</div>
+            <div className="text-xs text-muted-foreground">@{u.username}</div>
+          </>
+        ),
+      },
+      {
+        id: "rol",
+        encabezado: "Rol",
+        ordenable: true,
+        valorOrden: (u) => u.rol?.nombre ?? "",
+        celda: (u) => {
+          const rol = normalizarNombreRol(u.rol?.nombre ?? null);
+          const label =
+            ROLES_OPCIONES.find((o) => o.value === rol)?.label ??
+            u.rol?.nombre ??
+            "—";
+          return label;
+        },
+      },
+      {
+        id: "ci",
+        encabezado: "CI",
+        ordenable: true,
+        valorOrden: (u) => u.ci,
+        celda: (u) => u.ci,
+      },
+      {
+        id: "estado",
+        encabezado: "Estado",
+        ordenable: true,
+        valorOrden: (u) => (u.estado ?? u.activo) !== false,
+        celda: (u) => (
+          <div className="space-y-1">
+            <BadgeEstado
+              tipo="usuario"
+              valor={(u.estado ?? u.activo) !== false}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 px-2 text-xs"
+              disabled={
+                u.idUsuario === sesionId && (u.estado ?? u.activo) !== false
+              }
+              onClick={() =>
+                setConfirmActivo({
+                  usuario: u,
+                  activo: (u.estado ?? u.activo) === false,
+                })
+              }
+            >
+              {(u.estado ?? u.activo) !== false ? "Deshabilitar" : "Habilitar"}
+            </Button>
+          </div>
+        ),
+      },
+      {
+        id: "contrasena",
+        encabezado: "Contraseña",
+        ordenable: true,
+        valorOrden: (u) => u.cambioPswd,
+        celda: (u) => (
+          <BadgeEstado tipo="contrasena" valor={u.cambioPswd} />
+        ),
+      },
+    ];
+  }, [sesionId]);
 
   const abrirCrear = () => {
     setModo("crear");
@@ -221,128 +304,89 @@ function UsuariosPanelInner() {
             Nuevo usuario
           </Button>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Input
-              placeholder="Buscar por nombre, username, CI o RUDE…"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              className="sm:max-w-md"
-            />
-            <select
-              className="h-11 rounded-xl border border-border bg-card px-3 text-sm sm:w-52"
-              value={filtroEfectivo}
-              onChange={(e) => setFiltroRol(e.target.value as FiltroRol)}
-            >
-              <option value="todos">Todos los roles</option>
-              {ROLES_OPCIONES.map((op) => (
-                <option key={op.value} value={op.value}>
-                  {op.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="min-w-full text-left text-sm">
-              <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">Usuario</th>
-                  <th className="px-4 py-3">Rol</th>
-                  <th className="px-4 py-3">CI</th>
-                  <th className="px-4 py-3">Estado</th>
-                  <th className="px-4 py-3">Contraseña</th>
-                  <th className="px-4 py-3 text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                      Cargando usuarios…
-                    </td>
-                  </tr>
-                ) : filtrados.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                      Sin resultados
-                    </td>
-                  </tr>
-                ) : (
-                  filtrados.map((u) => (
-                    <tr
-                      key={u.idUsuario}
-                      className="border-t border-border/70"
-                      {...propsReferencia(u.idUsuario)}
-                    >
-                      <td className="px-4 py-3">
-                        <div className="font-medium">{nombreCompleto(u)}</div>
-                        <div className="text-xs text-muted-foreground">@{u.username}</div>
-                      </td>
-                      <td className="px-4 py-3 capitalize">{u.rol?.nombre ?? "—"}</td>
-                      <td className="px-4 py-3">{u.ci}</td>
-                      <td className="px-4 py-3">
-                        {(u.estado ?? u.activo) !== false ? (
-                          <Badge variant="success">Activo</Badge>
-                        ) : (
-                          <Badge variant="muted">Inactivo</Badge>
-                        )}
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="mt-1 h-7 px-2 text-xs"
-                          disabled={
-                            u.idUsuario === sesionId &&
-                            (u.estado ?? u.activo) !== false
-                          }
-                          onClick={() =>
-                            setConfirmActivo({
-                              usuario: u,
-                              activo: (u.estado ?? u.activo) === false,
-                            })
-                          }
-                        >
-                          {(u.estado ?? u.activo) !== false
-                            ? "Deshabilitar"
-                            : "Habilitar"}
-                        </Button>
-                      </td>
-                      <td className="px-4 py-3">
-                        {u.cambioPswd ? (
-                          <Badge variant="warning">Cambio pendiente</Badge>
-                        ) : (
-                          <Badge variant="success">Al día</Badge>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => abrirEditar(u)}
-                          >
-                            <Pencil className="size-3.5" />
-                            Editar
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setConfirmReset(u)}
-                          >
-                            <KeyRound className="size-3.5" />
-                            Reset
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+        <CardContent>
+          <DataTable
+            columnas={columnas}
+            datos={filtrados}
+            clave={(u) => u.idUsuario}
+            cargando={loading}
+            error={errorCarga}
+            onReintentar={() => void cargar()}
+            etiquetaFilas="usuarios"
+            resetPaginaKey={resetPaginaKey}
+            referenciaId={ref}
+            referenciaGetId={(u) => u.idUsuario}
+            referenciaCargado={!loading}
+            onReferenciaLimpiar={limpiar}
+            filaProps={(u) => ({ "data-ref-id": String(u.idUsuario) })}
+            vacio={{
+              titulo: hayFiltros ? "Sin resultados" : "Sin usuarios",
+              descripcion: hayFiltros
+                ? "Prueba otra búsqueda o quita filtros."
+                : "Crea el primer usuario con el botón de arriba.",
+              hayFiltrosActivos: hayFiltros,
+              onLimpiarFiltros: () => {
+                setBusqueda("");
+                setFiltroRol("todos");
+              },
+            }}
+            acciones={(): AccionTabla<UsuarioPublico>[] => [
+              {
+                id: "editar",
+                etiqueta: "Editar",
+                icono: Pencil,
+                onClick: abrirEditar,
+              },
+              {
+                id: "reset",
+                etiqueta: "Reset",
+                icono: KeyRound,
+                onClick: setConfirmReset,
+              },
+            ]}
+            toolbar={
+              <TablaToolbar
+                busqueda={busqueda}
+                onBusquedaChange={setBusqueda}
+                placeholderBusqueda="Buscar por nombre, username, CI o RUDE…"
+                selectFiltro={{
+                  id: "filtro-rol-usuarios",
+                  label: "Rol",
+                  value: filtroEfectivo,
+                  onChange: (v) => setFiltroRol(v as FiltroRol),
+                  options: [
+                    { value: "todos", label: "Todos los roles" },
+                    ...ROLES_OPCIONES.map((op) => ({
+                      value: op.value,
+                      label: op.label,
+                    })),
+                  ],
+                }}
+                totalResultados={filtrados.length}
+                chips={
+                  filtroEfectivo !== "todos"
+                    ? [
+                        {
+                          id: "rol",
+                          etiqueta: `Rol: ${
+                            ROLES_OPCIONES.find((o) => o.value === filtroEfectivo)
+                              ?.label ?? filtroEfectivo
+                          }`,
+                        },
+                      ]
+                    : []
+                }
+                onLimpiarFiltros={
+                  hayFiltros
+                    ? () => {
+                        setBusqueda("");
+                        setFiltroRol("todos");
+                      }
+                    : undefined
+                }
+              />
+            }
+          />
         </CardContent>
       </Card>
 

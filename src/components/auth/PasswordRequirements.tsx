@@ -17,7 +17,7 @@ const rules = [
 
 export function PasswordRequirements({ value }: { value: string }) {
   return (
-    <ul className="grid gap-1.5 text-xs sm:grid-cols-2">
+    <ul className="login-password-requirements grid gap-1.5 text-xs sm:grid-cols-2">
       {rules.map((rule) => {
         const ok = value ? rule.test(value) : false;
         return (

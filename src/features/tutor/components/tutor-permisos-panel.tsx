@@ -3,14 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
-import { Skeleton } from "@/components/ui/skeleton";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import { urlBackendArchivo } from "@/lib/url-backend-archivo";
 import type { PermisoTutorEstudiante } from "@/schemas/tutor-permisos.schema";
@@ -21,9 +19,7 @@ import {
 import {
   AvisoReferenciaAusente,
   avisoReferenciaAusenteVisible,
-  propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
 import { tutorService } from "@/services/tutor.service";
@@ -39,14 +35,6 @@ function etiquetaVinculacion(permiso: PermisoTutorEstudiante): string {
     return "Pendiente de registro en asistencia";
   }
   return "Sin asignar: el colegio lo vinculará al registrar asistencia con permiso cuando corresponda a este hijo";
-}
-
-function varianteEstado(
-  estado: PermisoTutorEstudiante["estado"],
-): "warning" | "success" | "muted" {
-  if (estado === "PENDIENTE") return "warning";
-  if (estado === "APROBADO") return "success";
-  return "muted";
 }
 
 export function TutorPermisosPanel({ idEstudiante }: { idEstudiante: number }) {
@@ -174,36 +162,12 @@ function TutorPermisosPanelInner({ idEstudiante }: { idEstudiante: number }) {
   };
 
   const cargado = !loading && error == null;
-  useDestacarReferencia({
-    ref,
-    items,
-    cargado,
-    getId: getIdPermiso,
-    limpiar,
-  });
   const avisoAusente = avisoReferenciaAusenteVisible(
     ref,
     cargado,
     items,
     getIdPermiso,
   );
-
-  if (loading && !items.length) {
-    return (
-      <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-10 w-40" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <Card>
-        <CardContent className="py-8 text-sm text-muted-foreground">{error}</CardContent>
-      </Card>
-    );
-  }
 
   return (
     <div className="space-y-4">
@@ -212,69 +176,71 @@ function TutorPermisosPanelInner({ idEstudiante }: { idEstudiante: number }) {
         Solicitar permiso
       </Button>
 
-      {!items.length ? (
-        <Card>
-          <CardContent className="py-8 text-sm text-muted-foreground">
-            No hay permisos vinculados a este estudiante en la gestión actual.
-          </CardContent>
-        </Card>
-      ) : (
-        <ul className="space-y-3">
-          {items.map((permiso) => (
-            <li key={permiso.idPermiso} {...propsReferencia(permiso.idPermiso)}>
-              <Card
-                className={cn(
-                  permiso.vinculacion === "ESTUDIANTE" &&
-                    "border-marino-600/30",
-                )}
-              >
-                <CardHeader className="pb-2">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <CardTitle className="text-base font-semibold">
-                      {permiso.motivo}
-                    </CardTitle>
-                    <Badge variant={varianteEstado(permiso.estado)}>
-                      {permiso.estado}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {permiso.fechaInicio} — {permiso.fechaFin}
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-3 text-sm">
-                  <p className="text-muted-foreground">
-                    {etiquetaVinculacion(permiso)}
-                  </p>
-                  {permiso.fechasAsistencia.length ? (
-                    <p>
-                      <span className="text-muted-foreground">
-                        Fechas justificadas:{" "}
-                      </span>
-                      {permiso.fechasAsistencia.join(", ")}
-                    </p>
-                  ) : null}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={urlBackendArchivo(permiso.urlEvidencia)}
-                    alt="Evidencia"
-                    className="max-h-40 rounded-lg border border-border object-contain"
-                  />
-                  {permiso.esPropio && permiso.estado === "PENDIENTE" ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setCancelarId(permiso.idPermiso)}
-                    >
-                      Cancelar solicitud
-                    </Button>
-                  ) : null}
-                </CardContent>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ListaTarjetas
+        items={items}
+        claveDe={getIdPermiso}
+        fechaDe={(p) => p.fechaInicio}
+        referenciaId={ref}
+        referenciaGetId={getIdPermiso}
+        referenciaCargado={cargado}
+        onReferenciaLimpiar={limpiar}
+        cargando={loading && !items.length}
+        error={error}
+        onReintentar={() => void cargar()}
+        vacio={{
+          titulo: "Sin permisos",
+          descripcion:
+            "No hay permisos vinculados a este estudiante en la gestión actual.",
+        }}
+        renderItem={(permiso) => (
+          <ItemLista
+            titulo={permiso.motivo}
+            fecha={permiso.fechaInicio}
+            estado={{ tipo: "permiso", valor: permiso.estado }}
+            meta={
+              <span>
+                {permiso.fechaInicio} — {permiso.fechaFin}
+              </span>
+            }
+            destacado={permiso.idPermiso}
+            className={cn(
+              permiso.vinculacion === "ESTUDIANTE" && "border-marino-600/30",
+            )}
+            acciones={
+              permiso.esPropio && permiso.estado === "PENDIENTE" ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setCancelarId(permiso.idPermiso)}
+                >
+                  Cancelar solicitud
+                </Button>
+              ) : undefined
+            }
+          >
+            <div className="space-y-3 text-sm">
+              <p className="text-muted-foreground">
+                {etiquetaVinculacion(permiso)}
+              </p>
+              {permiso.fechasAsistencia.length ? (
+                <p>
+                  <span className="text-muted-foreground">
+                    Fechas justificadas:{" "}
+                  </span>
+                  {permiso.fechasAsistencia.join(", ")}
+                </p>
+              ) : null}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={urlBackendArchivo(permiso.urlEvidencia)}
+                alt="Evidencia"
+                className="max-h-40 rounded-lg border border-border object-contain"
+              />
+            </div>
+          </ItemLista>
+        )}
+      />
 
       <Modal
         open={modalAbierto}

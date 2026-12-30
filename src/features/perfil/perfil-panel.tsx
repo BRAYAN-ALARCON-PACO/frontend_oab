@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RUTAS_AUTH } from "@/lib/auth-routing";
 import { nombreCompleto } from "@/lib/usuario-display";
-import { ROLES } from "@/constants/roles";
+import { normalizarNombreRol, ROLES, ROLES_OPCIONES } from "@/constants/roles";
 import { TutorContactoForm } from "@/features/tutor/components/tutor-contacto-form";
 import { useAuthStore } from "@/stores/auth.store";
 
@@ -25,7 +25,7 @@ export function PerfilPanel() {
           <Row label="Nombre" value={nombreCompleto(usuario)} />
           <Row label="Username" value={`@${usuario.username}`} />
           <Row label="CI" value={usuario.ci} />
-          <Row label="Rol" value={String(usuario.rol?.nombre ?? "—")} />
+          <Row label="Rol" value={etiquetaRolUsuario(usuario.rol?.nombre)} />
           <CambioPswdRow cambioPswd={usuario.cambioPswd} />
           <Button asChild variant="secondary" className="mt-2">
             <Link href={RUTAS_AUTH.cambiarPassword}>Cambiar contraseña</Link>
@@ -43,6 +43,12 @@ export function PerfilPanel() {
       </Card>
     </div>
   );
+}
+
+function etiquetaRolUsuario(nombre: string | undefined): string {
+  const rol = normalizarNombreRol(nombre);
+  if (!rol) return "—";
+  return ROLES_OPCIONES.find((o) => o.value === rol)?.label ?? "—";
 }
 
 function Row({ label, value }: { label: string; value: string }) {

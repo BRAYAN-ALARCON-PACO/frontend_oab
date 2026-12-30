@@ -8,11 +8,15 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { DataTable, type ColumnaTabla } from "@/components/shared/data-table";
+import { SelectFiltro } from "@/components/shared/select-filtro";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { mensajeDesdeApi } from "@/lib/api-error";
-import type { MateriaNotaTutor, NotasTutor } from "@/schemas/tutor-notas.schema";
+import type {
+  MateriaNotaTutor,
+  NotasTutor,
+} from "@/schemas/tutor-notas.schema";
 import { estudianteService } from "@/services/estudiante.service";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +24,29 @@ function formatearNota(valor: number | null | undefined): string {
   if (valor == null) return "—";
   return valor.toFixed(2);
 }
+
+type ActividadFila = MateriaNotaTutor["categorias"][number]["actividades"][number];
+
+const columnasActividad: ColumnaTabla<ActividadFila>[] = [
+  {
+    id: "actividad",
+    encabezado: "Actividad",
+    principal: true,
+    celda: (act) => act.descripcion,
+  },
+  {
+    id: "fecha",
+    encabezado: "Fecha",
+    celda: (act) => <span className="text-muted-foreground">{act.fecha}</span>,
+  },
+  {
+    id: "nota",
+    encabezado: "Nota",
+    alineacion: "right",
+    celda: (act) =>
+      act.nota != null ? `${act.nota.toFixed(2)} / ${act.puntajeMax}` : "—",
+  },
+];
 
 export function EstudianteNotasPanel() {
   const [data, setData] = useState<NotasTutor | null>(null);
@@ -57,6 +84,15 @@ export function EstudianteNotasPanel() {
     if (!data?.curso) return null;
     return `${data.curso.grado} ${data.curso.paralelo}`;
   }, [data?.curso]);
+
+  const opcionesTrimestre = useMemo(
+    () =>
+      (data?.trimestres ?? []).map((tri) => ({
+        value: String(tri.idTrimestre),
+        label: `${tri.numero}° trimestre${tri.estado ? " (vigente)" : ""}`,
+      })),
+    [data?.trimestres],
+  );
 
   if (loading && !data) {
     return (
@@ -97,27 +133,18 @@ export function EstudianteNotasPanel() {
         <p className="text-sm text-muted-foreground">Curso: {cursoLabel}</p>
       ) : null}
 
-      <div className="max-w-xs space-y-1.5">
-        <Label htmlFor="trimestre-notas">Trimestre</Label>
-        <select
-          id="trimestre-notas"
-          className="h-11 w-full rounded-xl border border-border bg-card px-3 text-sm"
-          value={idTrimestre ?? ""}
-          disabled={loading}
-          onChange={(event) => {
-            const valor = Number(event.target.value);
-            if (!valor) return;
-            void cargar(valor);
-          }}
-        >
-          {data.trimestres.map((tri) => (
-            <option key={tri.idTrimestre} value={tri.idTrimestre}>
-              {tri.numero}° trimestre
-              {tri.estado ? " (vigente)" : ""}
-            </option>
-          ))}
-        </select>
-      </div>
+      <SelectFiltro
+        id="trimestre-notas"
+        label="Trimestre"
+        value={idTrimestre ? String(idTrimestre) : ""}
+        onChange={(valor) => {
+          const id = Number(valor);
+          if (!id) return;
+          void cargar(id);
+        }}
+        options={opcionesTrimestre}
+        className="max-w-xs"
+      />
 
       <Card>
         <CardHeader className="pb-2">
@@ -190,35 +217,17 @@ function MateriaAccordion({ materia }: { materia: MateriaNotaTutor }) {
                   / {categoria.puntajeMax}
                 </p>
               </div>
-              <div className="overflow-x-auto rounded-lg border border-border/80">
-                <table className="w-full min-w-[420px] text-left text-xs">
-                  <thead className="bg-muted/50 text-muted-foreground">
-                    <tr>
-                      <th className="px-2 py-2 font-medium">Actividad</th>
-                      <th className="px-2 py-2 font-medium">Fecha</th>
-                      <th className="px-2 py-2 font-medium text-right">Nota</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {categoria.actividades.map((act) => (
-                      <tr
-                        key={act.idActividad}
-                        className="border-t border-border/60"
-                      >
-                        <td className="px-2 py-2">{act.descripcion}</td>
-                        <td className="px-2 py-2 text-muted-foreground">
-                          {act.fecha}
-                        </td>
-                        <td className="px-2 py-2 text-right tabular-nums">
-                          {act.nota != null
-                            ? `${act.nota.toFixed(2)} / ${act.puntajeMax}`
-                            : "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                columnas={columnasActividad}
+                datos={categoria.actividades}
+                clave={(act) => act.idActividad}
+                sinPaginacion
+                className="space-y-0"
+                vacio={{
+                  titulo: "Sin actividades",
+                  descripcion: "No hay actividades en esta categoría.",
+                }}
+              />
             </li>
           ))}
         </ul>

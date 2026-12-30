@@ -1,5 +1,37 @@
 import { z } from "zod";
 
+const usuarioSupervisaSchema = z
+  .object({
+    idUsuario: z.number(),
+    nombre: z.string(),
+    paterno: z.string(),
+    materno: z.string().nullable().optional(),
+    username: z.string(),
+    ci: z.string().optional(),
+  })
+  .passthrough();
+
+export const supervisaItemSchema = z.object({
+  idUsuarioEstudiante: z.number(),
+  idUsuarioTutor: z.number(),
+  parentesco: z.string(),
+  esPrincipal: z.boolean(),
+  estudiante: z
+    .object({
+      usuario: usuarioSupervisaSchema,
+    })
+    .passthrough()
+    .optional(),
+  tutor: z
+    .object({
+      usuario: usuarioSupervisaSchema,
+    })
+    .passthrough()
+    .optional(),
+});
+
+export const supervisaListSchema = z.array(supervisaItemSchema);
+
 export const crearSupervisaSchema = z.object({
   idUsuarioEstudiante: z.number().int().positive(),
   idUsuarioTutor: z.number().int().positive(),

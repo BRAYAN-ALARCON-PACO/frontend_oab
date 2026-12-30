@@ -4,21 +4,28 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 
+import { DataTable, type ColumnaTabla } from "@/components/shared/data-table";
+import { TablaToolbar } from "@/components/shared/tabla-toolbar";
 import { FiltroCursoDocente } from "@/features/docente/components/filtro-curso-docente";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
 import { useContextoDocente } from "@/hooks/use-contexto-docente";
 import {
   propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
-import { Input } from "@/components/ui/input";
 import { coincideTokensEnHaystack } from "@/lib/texto-busqueda";
 import { fetchEstudiantesCurso } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import toast from "react-hot-toast";
+
+type EstudianteFila = {
+  idInscripcion: number;
+  idUsuarioEstudiante: number;
+  nombre: string;
+  rude: string;
+};
 
 export function DocenteEstudiantesPanel() {
   return (
@@ -39,14 +46,7 @@ function DocenteEstudiantesPanelInner() {
   const [busqueda, setBusqueda] = useState(
     () => searchParams.get("q") ?? "",
   );
-  const [estudiantes, setEstudiantes] = useState<
-    {
-      idInscripcion: number;
-      idUsuarioEstudiante: number;
-      nombre: string;
-      rude: string;
-    }[]
-  >([]);
+  const [estudiantes, setEstudiantes] = useState<EstudianteFila[]>([]);
   const [listo, setListo] = useState(false);
 
   useEffect(() => {
@@ -88,13 +88,27 @@ function DocenteEstudiantesPanelInner() {
     );
   }, [estudiantes, busqueda]);
 
-  useDestacarReferencia({
-    ref,
-    items: filtrados,
-    cargado: listo,
-    getId: (e) => e.idUsuarioEstudiante,
-    limpiar,
-  });
+  const hayFiltros = Boolean(busqueda.trim());
+
+  const columnas = useMemo((): ColumnaTabla<EstudianteFila>[] => {
+    return [
+      {
+        id: "nombre",
+        encabezado: "Estudiante",
+        principal: true,
+        ordenable: true,
+        valorOrden: (e) => e.nombre,
+        celda: (e) => e.nombre,
+      },
+      {
+        id: "rude",
+        encabezado: "RUDE",
+        ordenable: true,
+        valorOrden: (e) => e.rude,
+        celda: (e) => <span className="font-mono text-xs">{e.rude}</span>,
+      },
+    ];
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -108,34 +122,40 @@ function DocenteEstudiantesPanelInner() {
           Selecciona un curso en el filtro de arriba.
         </p>
       ) : (
-        <>
-          <Input
-            placeholder="Filtrar por nombre o RUDE…"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="max-w-md"
-          />
-          <table className="w-full text-left text-sm sm:text-base">
-            <thead>
-              <tr className="border-b border-border text-muted-foreground">
-                <th className="py-2 pr-4">Estudiante</th>
-                <th className="py-2">RUDE</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtrados.map((e) => (
-                <tr
-                  key={e.idInscripcion}
-                  className="border-b border-border/60"
-                  {...propsReferencia(e.idUsuarioEstudiante)}
-                >
-                  <td className="py-2 pr-4">{e.nombre}</td>
-                  <td className="py-2 font-mono text-xs sm:text-sm">{e.rude}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
+        <DataTable
+          columnas={columnas}
+          datos={filtrados}
+          clave={(e) => e.idInscripcion}
+          cargando={!listo}
+          sinPaginacion
+          etiquetaFilas="estudiantes"
+          resetPaginaKey={busqueda}
+          referenciaId={ref}
+          referenciaGetId={(e) => e.idUsuarioEstudiante}
+          referenciaCargado={listo}
+          onReferenciaLimpiar={limpiar}
+          filaProps={(e) => propsReferencia(e.idUsuarioEstudiante)}
+          vacio={{
+            titulo: hayFiltros ? "Sin resultados" : "Sin estudiantes",
+            descripcion: hayFiltros
+              ? "Prueba otro nombre o RUDE."
+              : "No hay inscripciones en este curso.",
+            hayFiltrosActivos: hayFiltros,
+            onLimpiarFiltros: () => setBusqueda(""),
+          }}
+          toolbar={
+            <TablaToolbar
+              busqueda={busqueda}
+              onBusquedaChange={setBusqueda}
+              placeholderBusqueda="Filtrar por nombre o RUDE…"
+              totalResultados={filtrados.length}
+              etiquetaResultados="estudiantes"
+              onLimpiarFiltros={
+                hayFiltros ? () => setBusqueda("") : undefined
+              }
+            />
+          }
+        />
       )}
     </div>
   );

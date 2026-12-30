@@ -5,9 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { DocenteEstudianteMateriaSelect } from "@/features/docente/components/docente-estudiante-materia-select";
 import { DocenteMateriaSelect } from "@/features/docente/components/docente-materia-context-select";
-import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
 import { FiltroCursoDocente } from "@/features/docente/components/filtro-curso-docente";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
 import { useContextoDocente } from "@/hooks/use-contexto-docente";
@@ -25,9 +25,7 @@ import toast from "react-hot-toast";
 import {
   AvisoReferenciaAusente,
   avisoReferenciaAusenteVisible,
-  propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
 
@@ -98,13 +96,6 @@ function DocenteAlertasPanelInner() {
   useCargarDatos(cargar, [cargar]);
 
   const cargado = listo && idMateria != null;
-  useDestacarReferencia({
-    ref,
-    items,
-    cargado,
-    getId: getIdAlerta,
-    limpiar,
-  });
   const avisoAusente = avisoReferenciaAusenteVisible(
     ref,
     cargado,
@@ -186,26 +177,32 @@ function DocenteAlertasPanelInner() {
           Registrar alerta
         </Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {items.map((a) => (
-          <div key={a.idAlerta} {...propsReferencia(a.idAlerta)}>
-            <DocenteFeedCard
-              title={nombrePorInscripcion.get(a.idInscripcion) ?? `Inscripción ${a.idInscripcion}`}
-              subtitle={a.motivo}
-              fecha={a.fecha}
-              chips={[
-                {
-                  label: `Nivel ${a.nivel}`,
-                  variant: a.nivel >= 3 ? "warn" : "default",
-                },
-              ]}
-            />
-          </div>
-        ))}
-        {!items.length ? (
-          <p className="text-sm text-muted-foreground">Sin alertas activas.</p>
-        ) : null}
-      </div>
+      <ListaTarjetas
+        items={items}
+        claveDe={(a) => a.idAlerta}
+        fechaDe={(a) => a.fecha}
+        referenciaId={ref}
+        referenciaGetId={getIdAlerta}
+        referenciaCargado={cargado}
+        onReferenciaLimpiar={limpiar}
+        cargando={idMateria != null && !listo}
+        vacio={{
+          titulo: "Sin alertas activas",
+          descripcion: "No hay alertas registradas para esta materia y filtros.",
+        }}
+        renderItem={(a) => (
+          <ItemLista
+            titulo={
+              nombrePorInscripcion.get(a.idInscripcion) ??
+              `Inscripción ${a.idInscripcion}`
+            }
+            descripcion={a.motivo}
+            fecha={a.fecha}
+            estado={{ tipo: "alerta", valor: a.nivel }}
+            destacado={a.idAlerta}
+          />
+        )}
+      />
     </div>
   );
 }

@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { nombreDocenteCorto } from "@/features/tutor/lib/horario-display";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import type {
@@ -21,10 +20,10 @@ const TIPOS: { value: "" | TipoObservacionTutor; label: string }[] = [
   { value: "GRAVE", label: "Grave" },
 ];
 
-function varianteTipo(tipo: TipoObservacionTutor) {
-  if (tipo === "FELICITACION") return "success" as const;
-  if (tipo === "GRAVE") return "warning" as const;
-  return "muted" as const;
+function badgeTipo(tipo: TipoObservacionTutor) {
+  const variant =
+    tipo === "FELICITACION" ? "success" : tipo === "GRAVE" ? "warning" : "muted";
+  return <Badge variant={variant}>{tipo}</Badge>;
 }
 
 export function TutorObservacionesPanel({
@@ -61,22 +60,8 @@ export function TutorObservacionesPanel({
     return () => window.clearTimeout(timer);
   }, [cargar]);
 
-  if (loading && !data) {
-    return (
-      <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-10 w-full max-w-md" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <Card>
-        <CardContent className="py-8 text-sm text-muted-foreground">{error}</CardContent>
-      </Card>
-    );
-  }
+  const items = data?.items ?? [];
+  const muestraCargaInicial = loading && !data;
 
   return (
     <div className="space-y-4">
@@ -116,37 +101,36 @@ export function TutorObservacionesPanel({
         </div>
       </div>
 
-      {!data?.items.length ? (
-        <Card>
-          <CardContent className="py-8 text-sm text-muted-foreground">
-            No hay observaciones en la gestión actual con estos filtros.
-          </CardContent>
-        </Card>
-      ) : (
-        <ul className="space-y-3">
-          {data.items.map((item) => (
-            <li key={item.idObservacion}>
-              <Card>
-                <CardHeader className="pb-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle className="text-base">{item.materia.nombre}</CardTitle>
-                    <Badge variant={varianteTipo(item.tipo)}>{item.tipo}</Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {item.fecha} · {nombreDocenteCorto(item.docente)}
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-2 text-sm">
-                  <p className="font-medium">{item.motivo}</p>
-                  <p className="whitespace-pre-wrap text-muted-foreground">
-                    {item.descripcion}
-                  </p>
-                </CardContent>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ListaTarjetas
+        items={items}
+        claveDe={(item) => item.idObservacion}
+        fechaDe={(item) => item.fecha}
+        cargando={muestraCargaInicial}
+        error={error}
+        onReintentar={() => void cargar()}
+        vacio={{
+          titulo: "Sin observaciones",
+          descripcion:
+            "No hay observaciones en la gestión actual con estos filtros.",
+        }}
+        renderItem={(item) => (
+          <ItemLista
+            titulo={item.materia.nombre}
+            descripcion={item.motivo}
+            fecha={item.fecha}
+            meta={
+              <div className="flex flex-wrap items-center gap-2">
+                {badgeTipo(item.tipo)}
+                <span>{nombreDocenteCorto(item.docente)}</span>
+              </div>
+            }
+          >
+            <p className="whitespace-pre-wrap text-muted-foreground">
+              {item.descripcion}
+            </p>
+          </ItemLista>
+        )}
+      />
     </div>
   );
 }

@@ -5,8 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { useAsignacionesDocente } from "@/features/docente/components/docente-materia-context-select";
-import { DocenteFeedCard } from "@/features/docente/components/ui/docente-feed-card";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import {
@@ -19,9 +19,7 @@ import toast from "react-hot-toast";
 import {
   AvisoReferenciaAusente,
   avisoReferenciaAusenteVisible,
-  propsReferencia,
   ReferenciaDestacadaSuspense,
-  useDestacarReferencia,
   useReferenciaDestacada,
 } from "@/features/notificacion/lib/referencia-destacada";
 
@@ -69,7 +67,6 @@ function DocenteComunicadosPanelInner() {
     return () => window.clearTimeout(timer);
   }, [asignacionKey, asignaciones]);
 
-
   const cargar = useCallback(async () => {
     if (!usuario) return;
     setListo(false);
@@ -85,13 +82,6 @@ function DocenteComunicadosPanelInner() {
   useCargarDatos(cargar, [cargar]);
 
   const cargado = listo && usuario != null;
-  useDestacarReferencia({
-    ref,
-    items,
-    cargado,
-    getId: getIdComunicado,
-    limpiar,
-  });
   const avisoAusente = avisoReferenciaAusenteVisible(
     ref,
     cargado,
@@ -185,22 +175,30 @@ function DocenteComunicadosPanelInner() {
           Publicar comunicado
         </Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {items.map((c) => (
-          <div key={c.idComunicado} {...propsReferencia(c.idComunicado)}>
-            <DocenteFeedCard
-              title={c.titulo}
-              fecha={c.fechaEvento}
-              chips={[{ label: c.horaEvento?.slice(0, 5) ?? "Evento" }]}
-            >
-              {c.descripcion}
-            </DocenteFeedCard>
-          </div>
-        ))}
-        {!items.length ? (
-          <p className="text-sm text-muted-foreground">Sin comunicados.</p>
-        ) : null}
-      </div>
+      <ListaTarjetas
+        items={items}
+        claveDe={(c) => c.idComunicado}
+        fechaDe={(c) => c.fechaEvento}
+        referenciaId={ref}
+        referenciaGetId={getIdComunicado}
+        referenciaCargado={cargado}
+        onReferenciaLimpiar={limpiar}
+        cargando={!!usuario && !listo}
+        vacio={{
+          titulo: "Sin comunicados",
+          descripcion: "Aún no hay comunicados publicados.",
+        }}
+        renderItem={(c) => (
+          <ItemLista
+            titulo={c.titulo}
+            fecha={c.fechaEvento}
+            meta={<span>Evento {c.horaEvento?.slice(0, 5) ?? "—"}</span>}
+            destacado={c.idComunicado}
+          >
+            {c.descripcion}
+          </ItemLista>
+        )}
+      />
     </div>
   );
 }
