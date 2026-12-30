@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 
 import { DataTable, type ColumnaTabla } from "@/components/shared/data-table";
+import { PaginaAjustada } from "@/components/shared/pagina-ajustada";
 import { TablaToolbar } from "@/components/shared/tabla-toolbar";
 import { FiltroCursoDocente } from "@/features/docente/components/filtro-curso-docente";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
@@ -111,18 +112,21 @@ function DocenteEstudiantesPanelInner() {
   }, []);
 
   return (
-    <div className="space-y-6">
+    <PaginaAjustada>
       <DocenteSectionHeader
+        className="shrink-0"
         title="Estudiantes"
         subtitle="Listado del curso seleccionado"
         filtros={<FiltroCursoDocente />}
       />
       {!curso ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="shrink-0 text-sm text-muted-foreground">
           Selecciona un curso en el filtro de arriba.
         </p>
       ) : (
         <DataTable
+          ajustada
+          className="min-h-0 flex-1 flex flex-col"
           columnas={columnas}
           datos={filtrados}
           clave={(e) => e.idInscripcion}
@@ -157,6 +161,6 @@ function DocenteEstudiantesPanelInner() {
           }
         />
       )}
-    </div>
+    </PaginaAjustada>
   );
 }

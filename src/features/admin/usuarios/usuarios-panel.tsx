@@ -19,9 +19,10 @@ import {
   type ColumnaTabla,
   type AccionTabla,
 } from "@/components/shared/data-table";
+import { PageHeader } from "@/components/shared/page-header";
+import { PaginaAjustada } from "@/components/shared/pagina-ajustada";
 import { TablaToolbar } from "@/components/shared/tabla-toolbar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   ROLES,
@@ -290,22 +291,22 @@ function UsuariosPanelInner() {
   };
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>Usuarios</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Alta vía registro, edición transaccional por rol y reseteo de contraseña.
-            </p>
-          </div>
-          <Button type="button" onClick={abrirCrear}>
-            <Plus className="size-4" />
-            Nuevo usuario
-          </Button>
-        </CardHeader>
-        <CardContent>
-          <DataTable
+    <>
+      <PaginaAjustada>
+        <PageHeader
+          className="shrink-0"
+          titulo="Usuarios"
+          subtitulo="Alta vía registro, edición transaccional por rol y reseteo de contraseña."
+          acciones={
+            <Button type="button" onClick={abrirCrear}>
+              <Plus className="size-4" />
+              Nuevo usuario
+            </Button>
+          }
+        />
+        <DataTable
+          ajustada
+          className="min-h-0 flex-1 flex flex-col"
             columnas={columnas}
             datos={filtrados}
             clave={(u) => u.idUsuario}
@@ -387,8 +388,7 @@ function UsuariosPanelInner() {
               />
             }
           />
-        </CardContent>
-      </Card>
+      </PaginaAjustada>
 
       <UsuarioFormModal
         key={`${modalAbierto}-${modo}-${seleccionado?.idUsuario ?? 0}`}
@@ -434,6 +434,6 @@ function UsuariosPanelInner() {
         passwordTemporal={passwordTemporal}
         onClose={() => setPasswordTemporal(null)}
       />
-    </div>
+    </>
   );
 }

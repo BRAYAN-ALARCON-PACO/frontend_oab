@@ -13,6 +13,8 @@ import {
   type AccionTabla,
   type ColumnaTabla,
 } from "@/components/shared/data-table";
+import { PageHeader } from "@/components/shared/page-header";
+import { PaginaAjustada } from "@/components/shared/pagina-ajustada";
 import { SelectFiltro } from "@/components/shared/select-filtro";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -171,8 +173,13 @@ export function SupervisionPanel() {
   const idTut = form.watch("idUsuarioTutor");
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <Card>
+    <PaginaAjustada>
+      <PageHeader
+        className="shrink-0"
+        titulo="Supervisión tutor ↔ estudiante"
+        subtitulo="Asigna tutores a estudiantes y administra las relaciones existentes."
+      />
+      <Card className="shrink-0">
         <CardHeader>
           <CardTitle>Nueva supervisión</CardTitle>
         </CardHeader>
@@ -217,26 +224,21 @@ export function SupervisionPanel() {
         </CardContent>
       </Card>
 
-      <Card className="lg:col-span-2">
-        <CardHeader>
-          <CardTitle>Relaciones tutor ↔ estudiante</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            columnas={columnas}
-            datos={items}
-            clave={(item) => `${item.idUsuarioEstudiante}-${item.idUsuarioTutor}`}
-            cargando={loading}
-            sinPaginacion
-            etiquetaFilas="asignaciones"
-            vacio={{
-              titulo: "Sin asignaciones",
-              descripcion: "Registra la primera relación con el formulario de la izquierda.",
-            }}
-            acciones={acciones}
-          />
-        </CardContent>
-      </Card>
-    </div>
+      <DataTable
+        ajustada
+        className="min-h-0 flex-1 flex flex-col"
+        columnas={columnas}
+        datos={items}
+        clave={(item) => `${item.idUsuarioEstudiante}-${item.idUsuarioTutor}`}
+        cargando={loading}
+        sinPaginacion
+        etiquetaFilas="asignaciones"
+        vacio={{
+          titulo: "Sin asignaciones",
+          descripcion: "Registra la primera relación con el formulario de arriba.",
+        }}
+        acciones={acciones}
+      />
+    </PaginaAjustada>
   );
 }

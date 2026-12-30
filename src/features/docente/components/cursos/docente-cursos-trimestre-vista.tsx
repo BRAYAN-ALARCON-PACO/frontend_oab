@@ -14,6 +14,7 @@ import {
   ordenCategoria,
 } from "@/features/docente/components/cursos/categoria-orden.util";
 import { DocenteLibretaTabla } from "@/features/docente/components/cursos/docente-libreta-tabla";
+import { PaginaAjustada } from "@/components/shared/pagina-ajustada";
 import { buildCursosHref } from "@/features/docente/components/cursos/docente-cursos-query";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
 import { mensajeDesdeApi } from "@/lib/api-error";
@@ -217,21 +218,29 @@ export function DocenteCursosTrimestreVista({
   }
 
   return (
-    <div className="space-y-6">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1 text-muted-foreground">
-        <Link href={buildCursosHref("portada", {})}>
-          <ArrowLeft className="size-4" />
-          Volver a mis cursos
-        </Link>
-      </Button>
+    <PaginaAjustada>
+      <div className="shrink-0 space-y-6">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1 text-muted-foreground">
+          <Link href={buildCursosHref("portada", {})}>
+            <ArrowLeft className="size-4" />
+            Volver a mis cursos
+          </Link>
+        </Button>
 
-      <DocenteSectionHeader eyebrow="Libreta" title={titulo} subtitle="SER · SABER · HACER y planilla de notas" />
+        <DocenteSectionHeader
+          eyebrow="Libreta"
+          title={titulo}
+          subtitle="SER · SABER · HACER y planilla de notas"
+        />
 
-      {loading && !libreta ? (
-        <p className="text-sm text-muted-foreground">Cargando libreta…</p>
-      ) : libreta ? (
-        <>
-          <Accordion type="single" collapsible className="w-full rounded-xl border px-2">
+        {loading && !libreta ? (
+          <p className="text-sm text-muted-foreground">Cargando libreta…</p>
+        ) : null}
+      </div>
+
+      {libreta ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
+          <Accordion type="single" collapsible className="w-full shrink-0 rounded-xl border px-2">
             {categoriasVista.map((cat) => {
               const form = formPorCat[cat.idCategoria] ?? {
                 descripcion: "",
@@ -366,20 +375,21 @@ export function DocenteCursosTrimestreVista({
             })}
           </Accordion>
 
-          <div className="flex justify-end">
+          <div className="flex shrink-0 justify-end">
             <Button type="button" onClick={() => void guardarPlanilla()}>
               Guardar planilla
             </Button>
           </div>
 
           <DocenteLibretaTabla
+            ajustada
             data={{ categorias: categoriasVista, filas: libreta.filas }}
             notasEdit={notasEdit}
             onNotaChange={onNotaChange}
           />
-        </>
+        </div>
       ) : null}
-    </div>
+    </PaginaAjustada>
   );
 }
 

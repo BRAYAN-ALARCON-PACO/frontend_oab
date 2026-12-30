@@ -14,8 +14,9 @@ import {
   type AccionTabla,
   type ColumnaTabla,
 } from "@/components/shared/data-table";
+import { PageHeader } from "@/components/shared/page-header";
+import { PaginaAjustada } from "@/components/shared/pagina-ajustada";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
@@ -168,22 +169,22 @@ export function RolesPanel() {
   });
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-4">
-        <div>
-          <CardTitle>Roles</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Los roles del sistema no pueden renombrarse; el rol administrador no puede
-            desactivarse.
-          </p>
-        </div>
-        <Button type="button" onClick={() => setModal("crear")}>
-          <Plus className="size-4" />
-          Nuevo rol
-        </Button>
-      </CardHeader>
-      <CardContent>
+    <>
+      <PaginaAjustada>
+        <PageHeader
+          className="shrink-0"
+          titulo="Roles"
+          subtitulo="Los roles del sistema no pueden renombrarse; el rol administrador no puede desactivarse."
+          acciones={
+            <Button type="button" onClick={() => setModal("crear")}>
+              <Plus className="size-4" />
+              Nuevo rol
+            </Button>
+          }
+        />
         <DataTable
+          ajustada
+          className="min-h-0 flex-1 flex flex-col"
           columnas={columnas}
           datos={roles}
           clave={(rol) => rol.idRol}
@@ -193,7 +194,7 @@ export function RolesPanel() {
           vacio={{ titulo: "Sin roles", descripcion: "Crea el primer rol con el botón de arriba." }}
           acciones={acciones}
         />
-      </CardContent>
+      </PaginaAjustada>
 
       <Modal open={modal === "crear"} onClose={() => setModal(null)} title="Crear rol">
         <form onSubmit={crear} className="space-y-4">
@@ -247,7 +248,7 @@ export function RolesPanel() {
           </form>
         ) : null}
       </Modal>
-    </Card>
+    </>
   );
 }
 

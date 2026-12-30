@@ -1372,6 +1372,29 @@ html.dark .login-access-card-inner {
   }
 }
 
+/* Pantalla de tabla ajustada: main no scrollea; la tabla sí */
+@media (min-width: 1024px) and (min-height: 640px) {
+  main:has([data-pagina-ajustada]) {
+    overflow: hidden;
+  }
+
+  main:has([data-pagina-ajustada]) > div {
+    height: 100%;
+  }
+
+  [data-pagina-ajustada] {
+    height: 100%;
+  }
+
+  .data-table-sticky-head-shadow thead {
+    box-shadow: 0 1px 0 0 var(--border), 0 4px 6px -4px rgb(0 0 0 / 0.12);
+  }
+
+  .dark .data-table-sticky-head-shadow thead {
+    box-shadow: 0 1px 0 0 var(--border), 0 4px 6px -4px rgb(0 0 0 / 0.35);
+  }
+}
+
 /* Libreta docente: sombra en columna fija al hacer scroll horizontal */
 .libreta-tabla-scroll .libreta-sticky-col {
   box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.45);

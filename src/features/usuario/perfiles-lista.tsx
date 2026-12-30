@@ -6,7 +6,8 @@ import toast from "react-hot-toast";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 
 import { DataTable, type ColumnaTabla } from "@/components/shared/data-table";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/shared/page-header";
+import { PaginaAjustada } from "@/components/shared/pagina-ajustada";
 import { mensajeDesdeAxios } from "@/lib/api-error";
 import { nombreCompleto } from "@/lib/usuario-display";
 
@@ -88,24 +89,22 @@ export function PerfilesLista({ titulo, cargar, columnasExtra = [] }: PerfilesLi
   }, [columnasExtra]);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{titulo}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <DataTable
-          columnas={columnas}
-          datos={rows}
-          clave={(row) => {
-            const usuario = row.usuario as { idUsuario?: number; username?: string } | undefined;
-            return usuario?.idUsuario ?? usuario?.username ?? "perfil";
-          }}
-          cargando={loading}
-          sinPaginacion
-          etiquetaFilas="perfiles"
-          vacio={{ titulo: "Sin registros" }}
-        />
-      </CardContent>
-    </Card>
+    <PaginaAjustada>
+      <PageHeader className="shrink-0" titulo={titulo} />
+      <DataTable
+        ajustada
+        className="min-h-0 flex-1 flex flex-col"
+        columnas={columnas}
+        datos={rows}
+        clave={(row) => {
+          const usuario = row.usuario as { idUsuario?: number; username?: string } | undefined;
+          return usuario?.idUsuario ?? usuario?.username ?? "perfil";
+        }}
+        cargando={loading}
+        sinPaginacion
+        etiquetaFilas="perfiles"
+        vacio={{ titulo: "Sin registros" }}
+      />
+    </PaginaAjustada>
   );
 }

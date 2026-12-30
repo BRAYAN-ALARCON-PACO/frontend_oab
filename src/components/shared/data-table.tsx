@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { EstadoCarga } from "@/components/shared/estado-carga";
 import { EstadoError } from "@/components/shared/estado-error";
@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useDestacarReferencia } from "@/features/notificacion/lib/referencia-destacada";
 import { useEsMovil } from "@/hooks/use-es-movil";
+import { usePantallaTablaAjustada } from "@/hooks/use-pantalla-tabla-ajustada";
 import { cn } from "@/lib/utils";
 
 export type AlineacionColumna = "left" | "right" | "center";
@@ -96,6 +97,7 @@ type DataTableProps<T> = {
   contenedorClassName?: string;
   tablaClassName?: string;
   className?: string;
+  ajustada?: boolean;
 };
 
 function alinearClase(alineacion?: AlineacionColumna) {
@@ -148,8 +150,17 @@ export function DataTable<T>({
   contenedorClassName,
   tablaClassName,
   className,
+  ajustada = false,
 }: DataTableProps<T>) {
   const esMovil = useEsMovil();
+  const pantallaAjustada = usePantallaTablaAjustada();
+  const ajustadaEfectiva = ajustada && pantallaAjustada && !esMovil;
+  const scrollRegionRef = useRef<HTMLDivElement>(null);
+  const [headConSombra, setHeadConSombra] = useState(false);
+
+  const resetScrollRegion = useCallback(() => {
+    scrollRegionRef.current?.scrollTo({ top: 0 });
+  }, []);
   const [ordenCol, setOrdenCol] = useState(ordenInicial?.id ?? "");
   const [ordenDir, setOrdenDir] = useState<OrdenDireccion>(
     ordenInicial ? ordenInicial.direccion : "none",
@@ -232,27 +243,33 @@ export function DataTable<T>({
     cargado: referenciaCargado && !cargando,
     getId: referenciaGetId ?? (() => null),
     limpiar: onReferenciaLimpiar ?? (() => undefined),
+    contenedorScrollRef: ajustadaEfectiva ? scrollRegionRef : undefined,
   });
 
   const ciclarOrden = (id: string) => {
+    const irPrimera = () => {
+      setPaginaUsuario({ key: resetPaginaKey, pagina: 1 });
+      resetScrollRegion();
+    };
     if (ordenCol !== id) {
       setOrdenCol(id);
       setOrdenDir("asc");
-      setPaginaUsuario({ key: resetPaginaKey, pagina: 1 });
+      irPrimera();
       return;
     }
     if (ordenDir === "asc") {
       setOrdenDir("desc");
-      setPaginaUsuario({ key: resetPaginaKey, pagina: 1 });
+      irPrimera();
       return;
     }
     if (ordenDir === "desc") {
       setOrdenDir("none");
       setOrdenCol("");
-      setPaginaUsuario({ key: resetPaginaKey, pagina: 1 });
+      irPrimera();
       return;
     }
     setOrdenDir("asc");
+    irPrimera();
   };
 
   const ariaSort = (id: string): "ascending" | "descending" | "none" => {
@@ -362,43 +379,110 @@ export function DataTable<T>({
     );
   };
 
+  const irPagina = (pagina: number) => {
+    setPaginaUsuario({ key: resetPaginaKey, pagina });
+    resetScrollRegion();
+  };
+
+  const paginacion =
+    !cargando && !error && datosOrdenados.length > 0 && !sinPaginacion ? (
+      <div
+        className={cn(
+          ajustadaEfectiva
+            ? "shrink-0 border-t border-border px-4 py-3"
+            : "px-4 pb-4",
+        )}
+      >
+        <PaginacionTabla
+          desde={desde}
+          hasta={hasta}
+          total={datosOrdenados.length}
+          etiquetaFilas={etiquetaFilas}
+          pagina={paginaEfectiva}
+          totalPaginas={totalPaginas}
+          tamanosPagina={tamanosPagina}
+          tamanoPagina={tamanoPagina}
+          onPaginaAnterior={() => irPagina(Math.max(1, paginaEfectiva - 1))}
+          onPaginaSiguiente={() =>
+            irPagina(Math.min(totalPaginas, paginaEfectiva + 1))
+          }
+          onTamanoPaginaChange={(n) => {
+            setTamanoPagina(n);
+            irPagina(1);
+          }}
+        />
+      </div>
+    ) : null;
+
+  const theadClass = ajustadaEfectiva ? "bg-muted" : "bg-muted/80";
+
   return (
-    <div className={cn("space-y-4", className)}>
-      {toolbar}
+    <div
+      className={cn(
+        ajustadaEfectiva
+          ? "flex min-h-0 flex-1 flex-col gap-3"
+          : "space-y-4",
+        className,
+      )}
+    >
+      {toolbar ? <div className={ajustadaEfectiva ? "shrink-0" : undefined}>{toolbar}</div> : null}
       <div
         className={cn(
           "overflow-hidden rounded-xl border border-border",
+          ajustadaEfectiva && "flex min-h-0 flex-1 flex-col",
           contenedorClassName,
         )}
       >
         {cargando ? (
-          <EstadoCarga
-            variante={esMovil ? "tarjetas" : "tabla"}
-            columnas={columnas.length}
-          />
+          <div
+            className={cn(
+              ajustadaEfectiva && "flex min-h-0 flex-1 flex-col overflow-auto",
+            )}
+          >
+            <EstadoCarga
+              variante={esMovil ? "tarjetas" : "tabla"}
+              columnas={columnas.length}
+            />
+          </div>
         ) : error ? (
-          <EstadoError
-            descripcion={error}
-            accion={
-              onReintentar ? (
-                <Button type="button" onClick={onReintentar}>
-                  Reintentar
-                </Button>
-              ) : undefined
-            }
-          />
+          <div
+            className={cn(
+              ajustadaEfectiva && "flex min-h-0 flex-1 flex-col overflow-auto",
+            )}
+          >
+            <EstadoError
+              descripcion={error}
+              accion={
+                onReintentar ? (
+                  <Button type="button" onClick={onReintentar}>
+                    Reintentar
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
         ) : datosOrdenados.length === 0 ? (
-          <EstadoVacio
-            titulo={vacio.titulo}
-            descripcion={vacio.descripcion}
-            accion={
-              vacio.hayFiltrosActivos && vacio.onLimpiarFiltros ? (
-                <Button type="button" variant="secondary" onClick={vacio.onLimpiarFiltros}>
-                  Limpiar filtros
-                </Button>
-              ) : undefined
-            }
-          />
+          <div
+            className={cn(
+              ajustadaEfectiva && "flex min-h-0 flex-1 flex-col overflow-auto",
+            )}
+          >
+            <EstadoVacio
+              titulo={vacio.titulo}
+              descripcion={vacio.descripcion}
+              accion={
+                vacio.hayFiltrosActivos && vacio.onLimpiarFiltros ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={vacio.onLimpiarFiltros}
+                  >
+                    Limpiar filtros
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
         ) : esMovil ? (
           <ul className="divide-y divide-border">
             {filasPagina.map((fila) => {
@@ -436,10 +520,111 @@ export function DataTable<T>({
               );
             })}
           </ul>
+        ) : ajustadaEfectiva ? (
+          <>
+            <div
+              ref={scrollRegionRef}
+              role="region"
+              tabIndex={0}
+              aria-label={`Tabla de ${etiquetaFilas}`}
+              className={cn(
+                "min-h-[14rem] min-h-0 flex-1 overflow-auto overscroll-contain",
+                headConSombra && "data-table-sticky-head-shadow",
+              )}
+              onScroll={(e) =>
+                setHeadConSombra(e.currentTarget.scrollTop > 0)
+              }
+            >
+              <table
+                className={cn(
+                  "min-w-full border-collapse text-sm",
+                  tablaClassName,
+                )}
+              >
+                <thead className={cn(theadClass, "sticky top-0 z-10")}>
+                  <tr className="border-b border-border">
+                    {columnas.map((col) => (
+                      <th
+                        key={col.id}
+                        scope="col"
+                        aria-sort={col.ordenable ? ariaSort(col.id) : undefined}
+                        className={cn(
+                          "px-4 py-3 text-[13px] font-semibold tracking-wide text-muted-foreground uppercase",
+                          alinearClase(col.alineacion),
+                          col.className,
+                        )}
+                      >
+                        {col.ordenable && col.valorOrden ? (
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 hover:text-foreground"
+                            onClick={() => ciclarOrden(col.id)}
+                          >
+                            {col.encabezado}
+                            {ordenCol === col.id && ordenDir === "asc" ? (
+                              <ArrowUp className="size-3.5" aria-hidden />
+                            ) : ordenCol === col.id && ordenDir === "desc" ? (
+                              <ArrowDown className="size-3.5" aria-hidden />
+                            ) : (
+                              <ArrowUpDown
+                                className="size-3.5 opacity-50"
+                                aria-hidden
+                              />
+                            )}
+                          </button>
+                        ) : (
+                          col.encabezado
+                        )}
+                      </th>
+                    ))}
+                    {acciones ? (
+                      <th
+                        scope="col"
+                        className="px-4 py-3 text-right text-[13px] font-semibold tracking-wide text-muted-foreground uppercase"
+                      >
+                        Acciones
+                      </th>
+                    ) : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filasPagina.map((fila) => {
+                    const props = filaProps?.(fila) ?? {};
+                    return (
+                      <tr
+                        key={clave(fila)}
+                        className="border-t border-border/70 transition-colors hover:bg-muted/40"
+                        {...props}
+                      >
+                        {columnas.map((col) => (
+                          <td
+                            key={col.id}
+                            className={cn(
+                              "px-4 py-3 text-sm tabular-nums",
+                              alinearClase(col.alineacion),
+                              col.className,
+                            )}
+                          >
+                            {col.celda(fila)}
+                          </td>
+                        ))}
+                        {acciones ? (
+                          <td className="px-4 py-3 text-right">
+                            {renderAcciones(fila)}
+                          </td>
+                        ) : null}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {paginacion}
+          </>
         ) : (
           <div className="overflow-x-auto">
             <table className={cn("min-w-full border-collapse text-sm", tablaClassName)}>
-              <thead className="bg-muted/80">
+              <thead className={theadClass}>
                 <tr className="border-b border-border">
                   {columnas.map((col) => (
                     <th
@@ -512,36 +697,7 @@ export function DataTable<T>({
             </table>
           </div>
         )}
-        {!cargando && !error && datosOrdenados.length > 0 && !sinPaginacion ? (
-          <div className="px-4 pb-4">
-            <PaginacionTabla
-              desde={desde}
-              hasta={hasta}
-              total={datosOrdenados.length}
-              etiquetaFilas={etiquetaFilas}
-              pagina={paginaEfectiva}
-              totalPaginas={totalPaginas}
-              tamanosPagina={tamanosPagina}
-              tamanoPagina={tamanoPagina}
-              onPaginaAnterior={() =>
-                setPaginaUsuario({
-                  key: resetPaginaKey,
-                  pagina: Math.max(1, paginaEfectiva - 1),
-                })
-              }
-              onPaginaSiguiente={() =>
-                setPaginaUsuario({
-                  key: resetPaginaKey,
-                  pagina: Math.min(totalPaginas, paginaEfectiva + 1),
-                })
-              }
-              onTamanoPaginaChange={(n) => {
-                setTamanoPagina(n);
-                setPaginaUsuario({ key: resetPaginaKey, pagina: 1 });
-              }}
-            />
-          </div>
-        ) : null}
+        {!ajustadaEfectiva ? paginacion : null}
       </div>
       <ConfirmDialog
         open={!!confirmAccion}

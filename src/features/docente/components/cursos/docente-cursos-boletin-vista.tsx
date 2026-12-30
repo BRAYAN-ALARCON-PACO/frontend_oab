@@ -9,6 +9,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { DataTable, type ColumnaTabla } from "@/components/shared/data-table";
+import { PaginaAjustada } from "@/components/shared/pagina-ajustada";
 import { buildCursosHref } from "@/features/docente/components/cursos/docente-cursos-query";
 import { notaEsReprobada } from "@/features/docente/components/cursos/cualitativo.util";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
@@ -165,41 +166,47 @@ export function DocenteCursosBoletinVista({
   }, [data]);
 
   return (
-    <div className="space-y-6">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1 text-muted-foreground">
-        <Link href={buildCursosHref("portada", {})}>
-          <ArrowLeft className="size-4" />
-          Volver a mis cursos
-        </Link>
-      </Button>
+    <PaginaAjustada>
+      <div className="shrink-0 space-y-6">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1 text-muted-foreground">
+          <Link href={buildCursosHref("portada", {})}>
+            <ArrowLeft className="size-4" />
+            Volver a mis cursos
+          </Link>
+        </Button>
 
-      {loading && !data ? (
-        <p className="text-sm text-muted-foreground">Cargando boletín…</p>
-      ) : null}
+        {loading && !data ? (
+          <p className="text-sm text-muted-foreground">Cargando boletín…</p>
+        ) : null}
+
+        {data ? (
+          <>
+            <DocenteSectionHeader
+              eyebrow="Boletín anual"
+              title={data.encabezado.materia}
+              subtitle={`${data.encabezado.docente} · ${data.encabezado.grado} ${data.encabezado.paralelo} · Gestión ${data.gestion}`}
+            />
+
+            <BoletinBarrasChart chartData={chartData} />
+          </>
+        ) : null}
+      </div>
 
       {data ? (
-        <>
-          <DocenteSectionHeader
-            eyebrow="Boletín anual"
-            title={data.encabezado.materia}
-            subtitle={`${data.encabezado.docente} · ${data.encabezado.grado} ${data.encabezado.paralelo} · Gestión ${data.gestion}`}
-          />
-
-          <BoletinBarrasChart chartData={chartData} />
-
-          <DataTable
-            columnas={columnasTabla}
-            datos={filasConIndice}
-            clave={({ fila }) => fila.idInscripcion}
-            cargando={loading}
-            sinPaginacion
-            etiquetaFilas="estudiantes"
-            contenedorClassName="border-white/10"
-            vacio={{ titulo: "Sin estudiantes en el boletín" }}
-          />
-        </>
+        <DataTable
+          ajustada
+          className="min-h-0 flex-1 flex flex-col"
+          columnas={columnasTabla}
+          datos={filasConIndice}
+          clave={({ fila }) => fila.idInscripcion}
+          cargando={loading}
+          sinPaginacion
+          etiquetaFilas="estudiantes"
+          contenedorClassName="border-white/10"
+          vacio={{ titulo: "Sin estudiantes en el boletín" }}
+        />
       ) : null}
-    </div>
+    </PaginaAjustada>
   );
 }
 

@@ -3,6 +3,7 @@
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { Button } from "@/components/ui/button";
 import { DataTable, type ColumnaTabla } from "@/components/shared/data-table";
+import { PaginaAjustada } from "@/components/shared/pagina-ajustada";
 import { FiltroCursoDocente } from "@/features/docente/components/filtro-curso-docente";
 import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-section-header";
 import { useContextoDocente } from "@/hooks/use-contexto-docente";
@@ -168,8 +169,9 @@ export function DocenteCursosPortada() {
   }, [trimPorNumero]);
 
   return (
-    <div className="space-y-6">
+    <PaginaAjustada>
       <DocenteSectionHeader
+        className="shrink-0"
         eyebrow="Mis cursos"
         title="Planilla por curso y área"
         subtitle="Elige asistencia, libreta trimestral o boletín anual para cada asignación"
@@ -181,8 +183,10 @@ export function DocenteCursosPortada() {
         }
       />
 
-      <div className="overflow-x-auto rounded-2xl border border-white/10 bg-gradient-to-br from-slate-900/80 via-slate-950/90 to-violet-950/40 p-1 shadow-xl backdrop-blur-md">
+      <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-white/10 bg-gradient-to-br from-slate-900/80 via-slate-950/90 to-violet-950/40 p-1 shadow-xl backdrop-blur-md">
         <DataTable
+          ajustada
+          className="min-h-0 flex-1 flex flex-col"
           columnas={columnas}
           datos={filasVisibles}
           clave={(f) => `${f.idGrado}-${f.idParalelo}-${f.idMateria}`}
@@ -197,6 +201,6 @@ export function DocenteCursosPortada() {
           }}
         />
       </div>
-    </div>
+    </PaginaAjustada>
   );
 }

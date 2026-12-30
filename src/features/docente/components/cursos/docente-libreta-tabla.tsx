@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { Input } from "@/components/ui/input";
 import { estiloCategoria } from "@/features/docente/components/cursos/categoria-orden.util";
 import { notaEsReprobada } from "@/features/docente/components/cursos/cualitativo.util";
+import { usePantallaTablaAjustada } from "@/hooks/use-pantalla-tabla-ajustada";
 import type { DocenteLibretaTrimestre } from "@/schemas/docente-panel.schema";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +14,7 @@ export function DocenteLibretaTabla({
   data,
   notasEdit,
   onNotaChange,
+  ajustada = false,
 }: {
   data: LibretaData;
   notasEdit: Record<number, Record<number, number | null>>;
@@ -21,13 +23,27 @@ export function DocenteLibretaTabla({
     idActividad: number,
     valor: number | null,
   ) => void;
+  ajustada?: boolean;
 }) {
+  const pantallaAjustada = usePantallaTablaAjustada();
+  const ajustadaEfectiva = ajustada && pantallaAjustada;
+
   const actividades = data.categorias.flatMap((c) =>
     c.actividades.map((a) => ({ ...a, categoria: c.nombre })),
   );
 
   return (
-    <div className="libreta-tabla-scroll overflow-x-auto rounded-xl border border-white/10 bg-slate-950/50">
+    <div
+      role={ajustadaEfectiva ? "region" : undefined}
+      tabIndex={ajustadaEfectiva ? 0 : undefined}
+      aria-label={ajustadaEfectiva ? "Planilla de notas del trimestre" : undefined}
+      className={cn(
+        "libreta-tabla-scroll rounded-xl border border-white/10 bg-slate-950/50",
+        ajustadaEfectiva
+          ? "min-h-0 flex-1 overflow-auto overscroll-contain"
+          : "overflow-x-auto",
+      )}
+    >
       <table className="min-w-max border-collapse text-sm">
         <thead className="sticky top-0 z-20">
           <tr className="border-b border-white/10 bg-violet-950/30 text-left uppercase tracking-wide text-violet-200/80">

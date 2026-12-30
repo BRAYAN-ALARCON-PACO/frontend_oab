@@ -2,7 +2,13 @@
 
 import { X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, type ReactNode } from "react";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -42,12 +48,25 @@ export function useReferenciaDestacada(): {
   return { ref, limpiar };
 }
 
+function desplazarEnContenedor(contenedor: HTMLElement, el: HTMLElement) {
+  const cRect = contenedor.getBoundingClientRect();
+  const eRect = el.getBoundingClientRect();
+  const margen = 8;
+  if (eRect.top < cRect.top + margen) {
+    contenedor.scrollTop -= cRect.top + margen - eRect.top;
+  } else if (eRect.bottom > cRect.bottom - margen) {
+    contenedor.scrollTop += eRect.bottom - cRect.bottom + margen;
+  }
+}
+
 type DestacarArgs<T> = {
   ref: number | null;
   items: T[];
   cargado: boolean;
   getId: (item: T) => number | null | undefined;
   limpiar: () => void;
+  contenedorScroll?: HTMLElement | null;
+  contenedorScrollRef?: RefObject<HTMLElement | null>;
 };
 
 export function useDestacarReferencia<T>({
@@ -56,6 +75,8 @@ export function useDestacarReferencia<T>({
   cargado,
   getId,
   limpiar,
+  contenedorScroll,
+  contenedorScrollRef,
 }: DestacarArgs<T>): void {
   const hayCoincidencia = useMemo(() => {
     if (ref == null) return false;
@@ -73,10 +94,16 @@ export function useDestacarReferencia<T>({
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    el.scrollIntoView({
-      block: "center",
-      behavior: reducedMotion ? "auto" : "auto",
-    });
+    const contenedor =
+      contenedorScroll ?? contenedorScrollRef?.current ?? null;
+    if (contenedor) {
+      desplazarEnContenedor(contenedor, el);
+    } else {
+      el.scrollIntoView({
+        block: "center",
+        behavior: reducedMotion ? "auto" : "auto",
+      });
+    }
 
     el.classList.add("ref-resaltado");
     const t = window.setTimeout(() => {
@@ -88,7 +115,7 @@ export function useDestacarReferencia<T>({
       window.clearTimeout(t);
       el.classList.remove("ref-resaltado");
     };
-  }, [cargado, hayCoincidencia, limpiar, ref]);
+  }, [cargado, contenedorScroll, contenedorScrollRef, hayCoincidencia, limpiar, ref]);
 }
 
 export function avisoReferenciaAusenteVisible<T>(
