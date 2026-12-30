@@ -437,9 +437,9 @@ export function DataTable<T>({
             })}
           </ul>
         ) : (
-          <div className="data-table-scroll max-h-[min(70vh,640px)] overflow-auto">
+          <div className="overflow-x-auto">
             <table className={cn("min-w-full border-collapse text-sm", tablaClassName)}>
-              <thead className="data-table-thead sticky top-0 z-10 bg-muted/80 backdrop-blur-sm">
+              <thead className="bg-muted/80">
                 <tr className="border-b border-border">
                   {columnas.map((col) => (
                     <th

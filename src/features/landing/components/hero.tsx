@@ -11,6 +11,7 @@ import {
 } from "motion/react";
 
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { PortalIngresoLink } from "@/components/layout/portal-ingreso-link";
 import { Button } from "@/components/ui/button";
 import { Counter } from "@/components/ui/motion/counter";
 import { TextAnimate } from "@/components/ui/text-animate";
@@ -168,7 +169,7 @@ export function HeroSection() {
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button asChild size="lg" variant="celeste">
-              <Link href={site.loginHref}>{site.hero.primaryCta}</Link>
+              <PortalIngresoLink />
             </Button>
             <Button asChild size="lg" variant="outline">
               <Link href={site.hero.secondaryHref}>{site.hero.secondaryCta}</Link>

@@ -170,7 +170,8 @@ export function PanelShell({
     <MigasProvider>
     <TooltipProvider>
       <div
-        className="isolate min-h-screen overflow-x-hidden bg-background text-foreground lg:grid lg:h-dvh lg:max-h-dvh lg:min-h-0 lg:overflow-hidden"
+        data-panel-shell
+        className="isolate min-h-dvh overflow-x-hidden bg-background text-foreground lg:fixed lg:inset-0 lg:grid lg:min-h-0 lg:overflow-hidden"
         style={
           {
             "--sidebar-width": anchoSidebar,
@@ -205,7 +206,7 @@ export function PanelShell({
             onAbrirMenu={() => setNavMovilAbierto(true)}
           />
 
-          <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <main className="min-h-0 flex-1 min-w-0 lg:overflow-y-auto lg:overscroll-contain">
             <div className="mx-auto w-full max-w-7xl px-3 py-4 sm:px-5 sm:py-6 lg:px-6">
               {children}
             </div>

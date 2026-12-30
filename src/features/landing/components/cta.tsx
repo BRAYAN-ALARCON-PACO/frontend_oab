@@ -1,6 +1,4 @@
-import Link from "next/link";
-
-import { Button } from "@/components/ui/button";
+import { CtaPortalButton } from "@/features/landing/components/cta-button";
 import { Reveal } from "@/components/ui/motion/reveal";
 import { site } from "@/config/site";
 
@@ -17,9 +15,7 @@ export function CtaSection() {
               {site.cta.title}
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-white/75">{site.cta.body}</p>
-            <Button asChild size="lg" variant="celeste" className="mt-8">
-              <Link href={site.loginHref}>{site.cta.button}</Link>
-            </Button>
+            <CtaPortalButton />
           </div>
         </Reveal>
       </div>

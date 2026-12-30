@@ -55,13 +55,13 @@ export function DocenteAsesoriaPage() {
     <div className="space-y-8">
       <section>
         <h3 className="mb-2 font-semibold">Panorama del curso</h3>
-        <pre className="max-h-64 overflow-auto rounded-xl bg-muted/40 p-3 text-xs">
+        <pre className="max-h-64 overflow-hidden overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-muted/40 p-3 text-xs">
           {JSON.stringify(panorama, null, 2)}
         </pre>
       </section>
       <section>
         <h3 className="mb-2 font-semibold">Seguimiento en riesgo</h3>
-        <pre className="max-h-48 overflow-auto rounded-xl bg-muted/40 p-3 text-xs">
+        <pre className="max-h-48 overflow-hidden overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-muted/40 p-3 text-xs">
           {JSON.stringify(riesgo, null, 2)}
         </pre>
       </section>
@@ -88,7 +88,7 @@ function ConsejoAsesorBlock() {
   }, [gestion]);
 
   return (
-    <pre className="max-h-48 overflow-auto rounded-xl bg-muted/40 p-3 text-xs">
+    <pre className="max-h-48 overflow-hidden overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-muted/40 p-3 text-xs">
       {JSON.stringify(data, null, 2)}
     </pre>
   );

@@ -30,7 +30,7 @@ export function BarraSuperior({
   return (
     <header
       className={cn(
-        "z-10 shrink-0 border-b border-border bg-card px-3 py-3.5 sm:px-5 lg:px-6",
+        "sticky top-0 z-30 shrink-0 border-b border-border bg-card px-3 py-3.5 sm:px-5 lg:static lg:z-10 lg:px-6",
         className,
       )}
     >

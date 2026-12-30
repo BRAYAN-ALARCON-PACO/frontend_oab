@@ -88,7 +88,7 @@ export function ImportacionPanel() {
             </Button>
           </div>
           {preview ? (
-            <pre className="max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs">
+            <pre className="max-h-64 overflow-hidden overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-muted p-3 text-xs">
               {JSON.stringify(preview, null, 2)}
             </pre>
           ) : null}

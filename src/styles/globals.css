@@ -1363,6 +1363,15 @@ html.dark .login-access-card-inner {
   }
 }
 
+/* Panel: un solo scroll vertical en escritorio (main) */
+@media (min-width: 1024px) {
+  html:has([data-panel-shell]),
+  html:has([data-panel-shell]) body {
+    overflow: hidden;
+    height: 100dvh;
+  }
+}
+
 /* Libreta docente: sombra en columna fija al hacer scroll horizontal */
 .libreta-tabla-scroll .libreta-sticky-col {
   box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.45);

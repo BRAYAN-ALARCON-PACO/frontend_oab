@@ -15,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { PortalIngresoLink } from "@/components/layout/portal-ingreso-link";
 import { site } from "@/config/site";
 import { cn } from "@/lib/utils";
 
@@ -111,7 +112,7 @@ export function Navbar() {
               variant={compact ? "default" : "celeste"}
               className="hidden shadow-sm md:inline-flex"
             >
-              <Link href={site.loginHref}>Ingresar al portal</Link>
+              <PortalIngresoLink />
             </Button>
 
             <Sheet open={open} onOpenChange={setOpen}>
@@ -147,9 +148,7 @@ export function Navbar() {
                 </nav>
                 <div className="p-4">
                   <Button asChild className="w-full" size="lg">
-                    <Link href={site.loginHref} onClick={() => setOpen(false)}>
-                      Ingresar al portal
-                    </Link>
+                    <PortalIngresoLink onClick={() => setOpen(false)} />
                   </Button>
                 </div>
               </SheetContent>
