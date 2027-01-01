@@ -16,7 +16,7 @@ import { useDocenteStore } from "@/stores/docente.store";
 import { ClipboardList, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 type Fila = {
   idGrado: number;
@@ -62,7 +62,7 @@ export function DocenteCursosPortada() {
       }
       setFilas(rows);
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setLoading(false);
     }

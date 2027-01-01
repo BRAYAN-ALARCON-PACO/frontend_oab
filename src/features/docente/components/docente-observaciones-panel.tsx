@@ -19,7 +19,7 @@ import {
 } from "@/services/docente.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { useDocenteStore } from "@/stores/docente.store";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 function nombreEstudiante(obs: {
   estudiante?: { usuario?: { nombre: string; paterno: string; materno?: string } };
@@ -60,7 +60,7 @@ export function DocenteObservacionesPanel() {
     try {
       setItems(await fetchObservacionesDocente(usuario.idUsuario));
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setListo(true);
     }
@@ -76,7 +76,7 @@ export function DocenteObservacionesPanel() {
 
   const crear = async () => {
     if (idMateria == null || idEstudiante == null) {
-      toast.error("Elige materia y estudiante");
+      avisos.error("Elige materia y estudiante");
       return;
     }
     try {
@@ -85,12 +85,12 @@ export function DocenteObservacionesPanel() {
         idUsuarioEstudiante: idEstudiante,
         idMateria,
       });
-      toast.success("Observación registrada");
+      avisos.exito("Observación registrada");
       setForm((f) => ({ ...f, motivo: "", descripcion: "" }));
       setIdEstudiante(null);
       void cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   };
 

@@ -13,6 +13,26 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  {
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "react-hot-toast",
+              message:
+                "Use avisos desde @/lib/avisos (o AppToaster para el Toaster).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/lib/avisos.tsx", "src/components/auth/AppToaster.tsx"],
+    rules: { "no-restricted-imports": "off" },
+  },
 ]);
 
 export default eslintConfig;

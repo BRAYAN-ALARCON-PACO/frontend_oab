@@ -19,7 +19,7 @@ import { coincideTokensEnHaystack } from "@/lib/texto-busqueda";
 import { fetchEstudiantesCurso } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 type EstudianteFila = {
   idInscripcion: number;
@@ -74,7 +74,7 @@ function DocenteEstudiantesPanelInner() {
       );
       setEstudiantes(res.estudiantes);
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setListo(true);
     }

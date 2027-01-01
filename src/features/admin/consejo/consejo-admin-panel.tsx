@@ -4,7 +4,7 @@ export const instant = false;
 
 import { useCallback, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { API_ROUTES } from "@/constants/api";
@@ -53,13 +53,13 @@ export function ConsejoAdminPanel() {
         );
       }
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   }, [gestion]);
 
   useCargarDatos(
     () => {
-      void cargar().catch((e) => toast.error(mensajeDesdeApi(e)));
+      void cargar().catch((e) => avisos.error(mensajeDesdeApi(e)));
     },
     [cargar],
   );
@@ -77,10 +77,10 @@ export function ConsejoAdminPanel() {
         idTrimestre: Number(idTrimestre),
         gestion: Number(gestion),
       });
-      toast.success("Reporte generado");
+      avisos.exito("Reporte generado");
       await cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   };
 
@@ -91,7 +91,7 @@ export function ConsejoAdminPanel() {
       });
       await cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   };
 

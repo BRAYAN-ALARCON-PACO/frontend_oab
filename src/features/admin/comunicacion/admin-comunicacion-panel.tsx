@@ -2,13 +2,19 @@
 
 import { ImagePlus, Sparkles } from "lucide-react";
 import Image from "next/image";
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
+import { Aviso } from "@/components/shared/aviso";
+import { Campo } from "@/components/shared/campo";
+import { FormActions } from "@/components/shared/form-actions";
 import { SectionHeader } from "@/components/shared/SectionHeader";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { useEnvio } from "@/hooks/use-envio";
+import { crearAnuncioFormSchema } from "@/schemas/admin-anuncio-form.schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
@@ -50,6 +56,7 @@ export function AdminComunicacionPanel() {
     urlImagen: null as string | null,
   });
   const [eliminar, setEliminar] = useState<Anuncio | null>(null);
+  const [errorForm, setErrorForm] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -60,7 +67,7 @@ export function AdminComunicacionPanel() {
       >(`${API_ROUTES.anuncio.list}?periodo=proximos&limit=100`);
       setAnuncios(Array.isArray(data) ? data : data.items);
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   }, []);
 
@@ -81,57 +88,66 @@ export function AdminComunicacionPanel() {
     if (!file) return;
     const err = validarArchivoEvidencia(file);
     if (err) {
-      toast.error(err);
+      avisos.error(err);
       return;
     }
     setSubiendo(true);
     try {
       const res = await imagenService.subirAnuncio(file);
       setForm((f) => ({ ...f, urlImagen: res.urlImagen }));
-      toast.success("Imagen cargada");
+      avisos.exito("Imagen cargada");
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setSubiendo(false);
     }
   };
 
-  const crear = async () => {
-    try {
-      if (form.idsNivel.length === 0) {
-        toast.error("Seleccione al menos un nivel");
-        return;
-      }
-      await api.post(API_ROUTES.anuncio.list, {
-        titulo: form.titulo,
-        descripcion: form.descripcion,
-        fecha: form.fecha,
-        hora: form.hora,
-        idsNivel: form.idsNivel,
-        urlImagen: form.urlImagen ?? undefined,
-      });
-      toast.success("Anuncio publicado");
-      setForm((f) => ({
-        ...f,
-        titulo: "",
-        descripcion: "",
-        urlImagen: null,
-      }));
-      await cargar();
-    } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+  const publicarAnuncio = async () => {
+    const parsed = crearAnuncioFormSchema.safeParse(form);
+    if (!parsed.success) {
+      setErrorForm(parsed.error.issues[0]?.message ?? "Revise los campos del aviso");
+      throw new Error("validation");
     }
+    await api.post(API_ROUTES.anuncio.list, {
+      titulo: parsed.data.titulo,
+      descripcion: parsed.data.descripcion,
+      fecha: parsed.data.fecha,
+      hora: parsed.data.hora,
+      idsNivel: parsed.data.idsNivel,
+      urlImagen: parsed.data.urlImagen ?? undefined,
+    });
+    avisos.exito("Anuncio publicado");
+    setForm((f) => ({
+      ...f,
+      titulo: "",
+      descripcion: "",
+      urlImagen: null,
+    }));
+    await cargar();
+  };
+
+  const { enviar, enviando, error, limpiarError } = useEnvio(publicarAnuncio);
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setErrorForm(null);
+    limpiarError();
+    void enviar().catch((err) => {
+      if (err instanceof Error && err.message === "validation") return;
+      setErrorForm(mensajeDesdeApi(err));
+    });
   };
 
   const confirmarEliminar = async () => {
     if (!eliminar) return;
     try {
       await api.delete(API_ROUTES.anuncio.byId(eliminar.idAnuncio));
-      toast.success("Anuncio eliminado");
+      avisos.exito("Anuncio eliminado");
       setEliminar(null);
       await cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   };
 
@@ -153,13 +169,26 @@ export function AdminComunicacionPanel() {
         <CardHeader>
           <CardTitle className="text-base text-foreground">Nuevo aviso</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Input
-            placeholder="Título"
-            value={form.titulo}
-            onChange={(e) => setForm({ ...form, titulo: e.target.value })}
-          />
-          <div className="flex flex-wrap gap-2 sm:col-span-2">
+        <CardContent>
+          <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+          {errorForm ?? error ? (
+            <Aviso
+              variante="error"
+              descripcion={errorForm ?? error ?? ""}
+              className="sm:col-span-2"
+            />
+          ) : null}
+          <Campo etiqueta="Título" requerido className="sm:col-span-2">
+            <Input
+              value={form.titulo}
+              onChange={(e) => setForm({ ...form, titulo: e.target.value })}
+            />
+          </Campo>
+          <div className="sm:col-span-2">
+            <p className="mb-2 text-sm font-medium">
+              Niveles <span className="text-destructive">*</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
             {niveles.map((n) => {
               const marcado = form.idsNivel.includes(n.idNivel);
               return (
@@ -183,25 +212,30 @@ export function AdminComunicacionPanel() {
                 </label>
               );
             })}
+            </div>
           </div>
-          <Input
-            type="date"
-            value={form.fecha}
-            onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-          />
-          <Input
-            type="time"
-            value={form.hora.slice(0, 5)}
-            onChange={(e) =>
-              setForm({ ...form, hora: `${e.target.value}:00` })
-            }
-          />
-          <textarea
-            placeholder="Descripción"
-            value={form.descripcion}
-            onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
-            className="min-h-[88px] rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground sm:col-span-2"
-          />
+          <Campo etiqueta="Fecha" requerido>
+            <Input
+              type="date"
+              value={form.fecha}
+              onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+            />
+          </Campo>
+          <Campo etiqueta="Hora" requerido>
+            <Input
+              type="time"
+              value={form.hora.slice(0, 5)}
+              onChange={(e) =>
+                setForm({ ...form, hora: `${e.target.value}:00` })
+              }
+            />
+          </Campo>
+          <Campo etiqueta="Descripción" requerido className="sm:col-span-2">
+            <Textarea
+              value={form.descripcion}
+              onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
+            />
+          </Campo>
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border px-4 py-2 text-sm text-foreground hover:bg-muted/50">
               <ImagePlus className="size-4 text-muted-foreground" />
@@ -227,10 +261,16 @@ export function AdminComunicacionPanel() {
                 />
               </div>
             ) : null}
-            <Button type="button" className="ml-auto" onClick={() => void crear()}>
-              Publicar
-            </Button>
+            <FormActions
+              className="ml-auto sm:flex-1 sm:justify-end"
+              principal={
+                <Button type="submit" loading={enviando} loadingText="Publicando…">
+                  Publicar
+                </Button>
+              }
+            />
           </div>
+          </form>
         </CardContent>
       </Card>
 
@@ -246,6 +286,7 @@ export function AdminComunicacionPanel() {
         open={!!eliminar}
         title="Eliminar anuncio"
         description={`¿Eliminar «${eliminar?.titulo ?? ""}»? Esta acción no se puede deshacer.`}
+        variante="destructiva"
         confirmLabel="Eliminar"
         onConfirm={() => void confirmarEliminar()}
         onCancel={() => setEliminar(null)}

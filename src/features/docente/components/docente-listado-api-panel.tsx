@@ -6,7 +6,7 @@ import { API_ROUTES } from "@/constants/api";
 import { api } from "@/services/api";
 import { useAuthStore } from "@/stores/auth.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 export function DocenteListadoApiPanel({
   tipo,
@@ -50,7 +50,7 @@ export function DocenteListadoApiPanel({
               : [];
         setItems(listado);
       } catch (e) {
-        toast.error(mensajeDesdeApi(e));
+        avisos.error(mensajeDesdeApi(e));
       }
     })();
   }, [tipo, usuario]);

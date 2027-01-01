@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { Button } from "@/components/ui/button";
@@ -46,7 +46,7 @@ export function AdminAcademicoHub() {
     try {
       setCtx(await fetchAdminContexto(gestion ?? undefined));
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   }, [gestion]);
 
@@ -67,9 +67,9 @@ export function AdminAcademicoHub() {
         dryRun: boolean;
       };
       setSimulacion(data);
-      toast.success("Simulación lista");
+      avisos.exito("Simulación lista");
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setProcesando(false);
     }
@@ -82,11 +82,11 @@ export function AdminAcademicoHub() {
         resumen: ResumenCierre;
       };
       setSimulacion({ resumen: data.resumen, dryRun: false });
-      toast.success("Cierre de gestión ejecutado");
+      avisos.exito("Cierre de gestión ejecutado");
       setConfirmEjecutar(false);
       await cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setProcesando(false);
     }
@@ -130,8 +130,8 @@ export function AdminAcademicoHub() {
                           forzar: false,
                           observacion: "Cierre desde panel admin",
                         })
-                          .then(() => toast.success("Trimestre deshabilitado"))
-                          .catch((e) => toast.error(mensajeDesdeApi(e)))
+                          .then(() => avisos.exito("Trimestre deshabilitado"))
+                          .catch((e) => avisos.error(mensajeDesdeApi(e)))
                           .finally(() => void cargar())
                       }
                     >
@@ -145,8 +145,8 @@ export function AdminAcademicoHub() {
                           t.idTrimestre,
                           "Reapertura autorizada por Dirección",
                         )
-                          .then(() => toast.success("Trimestre habilitado"))
-                          .catch((e) => toast.error(mensajeDesdeApi(e)))
+                          .then(() => avisos.exito("Trimestre habilitado"))
+                          .catch((e) => avisos.error(mensajeDesdeApi(e)))
                           .finally(() => void cargar())
                       }
                     >
@@ -217,6 +217,7 @@ export function AdminAcademicoHub() {
         open={confirmEjecutar}
         title="Ejecutar cierre de año"
         description="Se crearán inscripciones de la gestión siguiente según promoción. ¿Continuar?"
+        variante="destructiva"
         confirmLabel="Ejecutar"
         loading={procesando}
         onConfirm={() => void ejecutarCierre()}

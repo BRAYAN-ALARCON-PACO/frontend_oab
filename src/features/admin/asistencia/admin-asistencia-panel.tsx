@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { AdminCursoFiltros } from "@/features/admin/components/admin-curso-filtros";
 import { SectionHeader } from "@/components/shared/SectionHeader";
@@ -71,7 +71,7 @@ export function AdminAsistenciaPanel() {
       const uniq = new Map(items.map((p) => [p.idPermiso, p]));
       setPermisos([...uniq.values()]);
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setLoading(false);
     }
@@ -103,9 +103,9 @@ export function AdminAsistenciaPanel() {
         });
       }
       await cargar();
-      toast.success("Asistencia de ingreso guardada");
+      avisos.exito("Asistencia de ingreso guardada");
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   }
 
@@ -117,10 +117,10 @@ export function AdminAsistenciaPanel() {
           ? { motivoRechazo: "No cumple requisitos documentales" }
           : {}),
       });
-      toast.success(estado === "APROBADO" ? "Permiso aprobado" : "Permiso rechazado");
+      avisos.exito(estado === "APROBADO" ? "Permiso aprobado" : "Permiso rechazado");
       await cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   }
 

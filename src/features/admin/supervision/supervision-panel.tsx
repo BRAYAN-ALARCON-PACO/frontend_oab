@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { AvatarUsuario } from "@/components/layout/avatar-usuario";
 import {
@@ -15,11 +15,15 @@ import {
 } from "@/components/shared/data-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { PaginaAjustada } from "@/components/shared/pagina-ajustada";
-import { SelectFiltro } from "@/components/shared/select-filtro";
+import { Aviso } from "@/components/shared/aviso";
+import { Campo } from "@/components/shared/campo";
+import { FormActions } from "@/components/shared/form-actions";
+import { SelectCampo } from "@/components/shared/select-campo";
 import { Button } from "@/components/ui/button";
+import { enfocarPrimerInvalido } from "@/lib/foco-formulario";
+import { useEnvio } from "@/hooks/use-envio";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { mensajeDesdeAxios } from "@/lib/api-error";
 import { nombreCompleto } from "@/lib/usuario-display";
 import { crearSupervisaSchema, type CrearSupervisaFormValues } from "@/schemas/supervisa.schema";
@@ -48,6 +52,7 @@ export function SupervisionPanel() {
   const [estudiantes, setEstudiantes] = useState<{ id: number; label: string }[]>([]);
   const [tutores, setTutores] = useState<{ id: number; label: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorForm, setErrorForm] = useState<string | null>(null);
 
   const form = useForm<CrearSupervisaFormValues>({
     resolver: zodResolver(crearSupervisaSchema),
@@ -81,7 +86,7 @@ export function SupervisionPanel() {
         })),
       );
     } catch (error) {
-      toast.error(mensajeDesdeAxios(error));
+      avisos.error(mensajeDesdeAxios(error));
     } finally {
       setLoading(false);
     }
@@ -89,21 +94,32 @@ export function SupervisionPanel() {
 
   useCargarDatos(cargar, [cargar]);
 
-  const crear = form.handleSubmit(async (values) => {
-    try {
-      await supervisaService.crear(values);
-      toast.success("Supervisión registrada");
-      form.reset({
-        idUsuarioEstudiante: 0,
-        idUsuarioTutor: 0,
-        parentesco: "",
-        esPrincipal: false,
-      });
-      await cargar();
-    } catch (error) {
-      toast.error(mensajeDesdeAxios(error));
-    }
-  });
+  const registrarSupervision = async (values: CrearSupervisaFormValues) => {
+    await supervisaService.crear(values);
+    avisos.exito("Supervisión registrada");
+    form.reset({
+      idUsuarioEstudiante: 0,
+      idUsuarioTutor: 0,
+      parentesco: "",
+      esPrincipal: false,
+    });
+    await cargar();
+  };
+
+  const { enviar, enviando, error, limpiarError } = useEnvio(registrarSupervision);
+
+  const crear = form.handleSubmit(
+    async (values) => {
+      setErrorForm(null);
+      limpiarError();
+      try {
+        await enviar(values);
+      } catch (e) {
+        setErrorForm(mensajeDesdeAxios(e));
+      }
+    },
+    (errors) => enfocarPrimerInvalido(errors, form.setFocus),
+  );
 
   const eliminarItem = async (item: Supervisa) => {
     try {
@@ -111,10 +127,10 @@ export function SupervisionPanel() {
         item.idUsuarioEstudiante,
         item.idUsuarioTutor,
       );
-      toast.success("Supervisión eliminada");
+      avisos.exito("Supervisión eliminada");
       await cargar();
     } catch (error) {
-      toast.error(mensajeDesdeAxios(error));
+      avisos.error(mensajeDesdeAxios(error));
     }
   };
 
@@ -184,42 +200,70 @@ export function SupervisionPanel() {
           <CardTitle>Nueva supervisión</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={crear} className="space-y-4">
-            <SelectFiltro
-              id="supervisa-estudiante"
-              label="Estudiante"
-              value={idEst ? String(idEst) : ""}
-              onChange={(v) => form.setValue("idUsuarioEstudiante", Number(v))}
-              options={[
-                { value: "", label: "Seleccione…" },
-                ...estudiantes.map((op) => ({
-                  value: String(op.id),
-                  label: op.label,
-                })),
-              ]}
-            />
-            <SelectFiltro
-              id="supervisa-tutor"
-              label="Tutor"
-              value={idTut ? String(idTut) : ""}
-              onChange={(v) => form.setValue("idUsuarioTutor", Number(v))}
-              options={[
-                { value: "", label: "Seleccione…" },
-                ...tutores.map((op) => ({
-                  value: String(op.id),
-                  label: op.label,
-                })),
-              ]}
-            />
-            <div className="space-y-1.5">
-              <Label>Parentesco</Label>
+          <form onSubmit={crear} className="space-y-4" noValidate>
+            {errorForm ?? error ? (
+              <Aviso variante="error" descripcion={errorForm ?? error ?? ""} />
+            ) : null}
+            <Campo
+              etiqueta="Estudiante"
+              requerido
+              error={form.formState.errors.idUsuarioEstudiante?.message}
+            >
+              <SelectCampo
+                value={idEst ? String(idEst) : ""}
+                onChange={(e) =>
+                  form.setValue("idUsuarioEstudiante", Number(e.target.value), {
+                    shouldValidate: true,
+                  })
+                }
+                options={[
+                  { value: "", label: "Seleccione…" },
+                  ...estudiantes.map((op) => ({
+                    value: String(op.id),
+                    label: op.label,
+                  })),
+                ]}
+              />
+            </Campo>
+            <Campo
+              etiqueta="Tutor"
+              requerido
+              error={form.formState.errors.idUsuarioTutor?.message}
+            >
+              <SelectCampo
+                value={idTut ? String(idTut) : ""}
+                onChange={(e) =>
+                  form.setValue("idUsuarioTutor", Number(e.target.value), {
+                    shouldValidate: true,
+                  })
+                }
+                options={[
+                  { value: "", label: "Seleccione…" },
+                  ...tutores.map((op) => ({
+                    value: String(op.id),
+                    label: op.label,
+                  })),
+                ]}
+              />
+            </Campo>
+            <Campo
+              etiqueta="Parentesco"
+              requerido
+              error={form.formState.errors.parentesco?.message}
+            >
               <Input {...form.register("parentesco")} />
-            </div>
-            <label className="flex items-center gap-2 text-sm">
+            </Campo>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
               <input type="checkbox" {...form.register("esPrincipal")} />
               Tutor principal
             </label>
-            <Button type="submit">Asignar tutor</Button>
+            <FormActions
+              principal={
+                <Button type="submit" loading={enviando} loadingText="Asignando…">
+                  Asignar tutor
+                </Button>
+              }
+            />
           </form>
         </CardContent>
       </Card>

@@ -1,17 +1,22 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useForm } from "react-hook-form";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
-import { PasswordField } from "@/components/auth/PasswordField";
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
+import { Aviso } from "@/components/shared/aviso";
+import { Campo } from "@/components/shared/campo";
+import { FormActions } from "@/components/shared/form-actions";
+import { PasswordInput } from "@/components/shared/password-input";
+import { Button } from "@/components/ui/button";
 import { MENSAJE_DEMASIADOS_INTENTOS } from "@/constants/auth";
 import { codigoHttp, mensajeDesdeAxios } from "@/lib/api-error";
 import { destinoTrasLogin } from "@/lib/auth-routing";
+import { enfocarPrimerInvalido } from "@/lib/foco-formulario";
 import { cn } from "@/lib/utils";
 import {
   cambiarPasswordSchema,
@@ -19,13 +24,14 @@ import {
 } from "@/schemas/auth.schema";
 import { authService } from "@/services/auth.service";
 import { useAuthStore } from "@/stores/auth.store";
+import { useEnvio } from "@/hooks/use-envio";
 
 export function CambiarPasswordForm() {
   const router = useRouter();
   const usuario = useAuthStore((s) => s.usuario);
   const setSession = useAuthStore((s) => s.setSession);
   const logout = useAuthStore((s) => s.logout);
-  const [loading, setLoading] = useState(false);
+  const [errorServidor, setErrorServidor] = useState<string | null>(null);
 
   const form = useForm<CambiarPasswordFormValues>({
     resolver: zodResolver(cambiarPasswordSchema),
@@ -39,15 +45,15 @@ export function CambiarPasswordForm() {
 
   const passwordNueva = form.watch("passwordNueva");
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    const username = usuario?.username;
-    if (!username) {
-      toast.error("No se pudo identificar su usuario. Cierre sesión e ingrese de nuevo.");
-      return;
-    }
+  const guardarFn = useCallback(
+    async (values: CambiarPasswordFormValues) => {
+      const username = usuario?.username;
+      if (!username) {
+        throw new Error(
+          "No se pudo identificar su usuario. Cierre sesión e ingrese de nuevo.",
+        );
+      }
 
-    setLoading(true);
-    try {
       await authService.cambiarPassword({
         passwordActual: values.passwordActual,
         passwordNueva: values.passwordNueva,
@@ -59,28 +65,39 @@ export function CambiarPasswordForm() {
           password: values.passwordNueva,
         });
         setSession(data);
-        toast.success("Contraseña actualizada");
+        avisos.exito("Contraseña actualizada");
         router.replace(destinoTrasLogin(data.usuario, null));
       } catch {
         await logout();
         router.replace("/login?passwordActualizada=1");
       }
-    } catch (error) {
-      const code = codigoHttp(error);
-      if (code === 429) {
-        toast.error(MENSAJE_DEMASIADOS_INTENTOS);
-      } else {
-        toast.error(mensajeDesdeAxios(error));
+    },
+    [logout, router, setSession, usuario?.username],
+  );
+
+  const { enviar, enviando, error, limpiarError } = useEnvio(guardarFn);
+
+  const onSubmit = form.handleSubmit(
+    async (values) => {
+      limpiarError();
+      setErrorServidor(null);
+      try {
+        await enviar(values);
+      } catch (e) {
+        const code = codigoHttp(e);
+        if (code === 429) setErrorServidor(MENSAJE_DEMASIADOS_INTENTOS);
+        else setErrorServidor(mensajeDesdeAxios(e));
       }
-    } finally {
-      setLoading(false);
-    }
-  });
+    },
+    (errors) => enfocarPrimerInvalido(errors, form.setFocus),
+  );
 
   const cerrarSesion = async () => {
     await logout();
     router.replace("/login");
   };
+
+  const errorFormulario = errorServidor ?? error;
 
   return (
     <form
@@ -88,89 +105,89 @@ export function CambiarPasswordForm() {
       className="login-form-fields login-cambiar-password-form space-y-3"
       noValidate
     >
-      <PasswordField
-        id="passwordActual"
-        label="Contraseña actual"
-        autoComplete="current-password"
+      {errorFormulario ? (
+        <Aviso variante="error" descripcion={errorFormulario} />
+      ) : null}
+
+      <Campo
+        etiqueta="Contraseña actual"
+        requerido
         error={form.formState.errors.passwordActual?.message}
-        leadingIcon={<Lock className="size-[1.125rem]" aria-hidden />}
-        errorWithIcon
         className={cn(
-          "login-field space-y-2",
+          "login-field",
           form.formState.errors.passwordActual && "login-field--error",
         )}
-        labelClassName="login-label"
-        inputWrapClassName="login-input-shell login-password-wrap"
-        inputClassName="login-input h-11 rounded-none border-0 bg-transparent pl-11 shadow-none ring-0 focus-visible:ring-0"
-        errorClassName="login-field-error flex items-start gap-1.5 !text-inherit"
-        {...form.register("passwordActual")}
-      />
+      >
+        <PasswordInput
+          autoComplete="current-password"
+          leadingIcon={<Lock className="size-[1.125rem]" aria-hidden />}
+          wrapClassName="login-input-shell login-password-wrap"
+          inputClassName="login-input h-11 rounded-none border-0 bg-transparent pl-11 shadow-none ring-0 focus-visible:ring-0"
+          {...form.register("passwordActual")}
+        />
+      </Campo>
 
-      <PasswordField
-        id="passwordNueva"
-        label="Nueva contraseña"
-        autoComplete="new-password"
+      <Campo
+        etiqueta="Nueva contraseña"
+        requerido
         error={form.formState.errors.passwordNueva?.message}
-        leadingIcon={<Lock className="size-[1.125rem]" aria-hidden />}
-        errorWithIcon
         className={cn(
-          "login-field space-y-2",
+          "login-field",
           form.formState.errors.passwordNueva && "login-field--error",
         )}
-        labelClassName="login-label"
-        inputWrapClassName="login-input-shell login-password-wrap"
-        inputClassName="login-input h-11 rounded-none border-0 bg-transparent pl-11 shadow-none ring-0 focus-visible:ring-0"
-        errorClassName="login-field-error flex items-start gap-1.5 !text-inherit"
-        {...form.register("passwordNueva")}
-      />
+      >
+        <PasswordInput
+          autoComplete="new-password"
+          leadingIcon={<Lock className="size-[1.125rem]" aria-hidden />}
+          wrapClassName="login-input-shell login-password-wrap"
+          inputClassName="login-input h-11 rounded-none border-0 bg-transparent pl-11 shadow-none ring-0 focus-visible:ring-0"
+          {...form.register("passwordNueva")}
+        />
+      </Campo>
 
       <PasswordRequirements value={passwordNueva ?? ""} />
 
-      <PasswordField
-        id="confirmarPassword"
-        label="Confirmar nueva contraseña"
-        autoComplete="new-password"
+      <Campo
+        etiqueta="Confirmar nueva contraseña"
+        requerido
         error={form.formState.errors.confirmarPassword?.message}
-        leadingIcon={<Lock className="size-[1.125rem]" aria-hidden />}
-        errorWithIcon
         className={cn(
-          "login-field space-y-2",
+          "login-field",
           form.formState.errors.confirmarPassword && "login-field--error",
         )}
-        labelClassName="login-label"
-        inputWrapClassName="login-input-shell login-password-wrap"
-        inputClassName="login-input h-11 rounded-none border-0 bg-transparent pl-11 shadow-none ring-0 focus-visible:ring-0"
-        errorClassName="login-field-error flex items-start gap-1.5 !text-inherit"
-        {...form.register("confirmarPassword")}
-      />
+      >
+        <PasswordInput
+          autoComplete="new-password"
+          leadingIcon={<Lock className="size-[1.125rem]" aria-hidden />}
+          wrapClassName="login-input-shell login-password-wrap"
+          inputClassName="login-input h-11 rounded-none border-0 bg-transparent pl-11 shadow-none ring-0 focus-visible:ring-0"
+          {...form.register("confirmarPassword")}
+        />
+      </Campo>
 
-      <div className="flex flex-col gap-2 pt-1 sm:flex-row">
-        <button
-          type="submit"
-          className="login-submit-btn sm:flex-1"
-          disabled={loading}
-        >
-          {loading ? (
-            <>
-              <Loader2
-                className="size-5 shrink-0 animate-spin motion-reduce:animate-none"
-                aria-hidden
-              />
-              <span>Guardando…</span>
-            </>
-          ) : (
-            <span>Guardar contraseña</span>
-          )}
-        </button>
-        <button
-          type="button"
-          className="login-secondary-btn"
-          onClick={() => void cerrarSesion()}
-          disabled={loading}
-        >
-          Cerrar sesión
-        </button>
-      </div>
+      <FormActions
+        cancelar={
+          <Button
+            type="button"
+            variant="secondary"
+            className="login-secondary-btn w-full rounded-full"
+            onClick={() => void cerrarSesion()}
+            disabled={enviando}
+          >
+            Cerrar sesión
+          </Button>
+        }
+        principal={
+          <Button
+            type="submit"
+            loading={enviando}
+            loadingText="Guardando…"
+            className="login-submit-btn w-full rounded-full"
+          >
+            Guardar contraseña
+          </Button>
+        }
+      />
     </form>
   );
 }

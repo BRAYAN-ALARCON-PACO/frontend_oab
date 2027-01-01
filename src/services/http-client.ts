@@ -1,4 +1,4 @@
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { BFF_AUTH_ROUTES } from "@/constants/api";
 import { getApiBaseUrlClient } from "@/lib/api-url";
@@ -98,7 +98,7 @@ async function peticion<T>(config: PeticionConfig): Promise<{ data: T }> {
     }
 
     if (error.status === 429) {
-      toast.error(
+      avisos.error(
         error.message || "Demasiadas solicitudes. Intente más tarde.",
       );
       throw error;
@@ -143,7 +143,7 @@ async function reintentarTrasRefresh<T>(
   const cerrarSesion = () => {
     clearSession();
     if (typeof window !== "undefined") {
-      toast.error("Su sesión expiró", { id: "session-expired" });
+      avisos.error("Su sesión expiró");
       window.location.assign(RUTAS_AUTH.login);
     }
   };

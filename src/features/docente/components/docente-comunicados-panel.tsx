@@ -14,7 +14,7 @@ import {
   fetchComunicadosDocente,
 } from "@/services/docente.service";
 import { useAuthStore } from "@/stores/auth.store";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import {
   AvisoReferenciaAusente,
@@ -73,7 +73,7 @@ function DocenteComunicadosPanelInner() {
     try {
       setItems(await fetchComunicadosDocente(usuario.idUsuario));
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setListo(true);
     }
@@ -91,7 +91,7 @@ function DocenteComunicadosPanelInner() {
 
   const crear = async () => {
     if (!asignacion) {
-      toast.error("Elige curso y materia");
+      avisos.error("Elige curso y materia");
       return;
     }
     try {
@@ -102,11 +102,11 @@ function DocenteComunicadosPanelInner() {
         idGrado: asignacion.idGrado,
         idParalelo: asignacion.idParalelo,
       });
-      toast.success("Comunicado publicado");
+      avisos.exito("Comunicado publicado");
       setForm((f) => ({ ...f, titulo: "", descripcion: "" }));
       void cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   };
 

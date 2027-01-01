@@ -4,7 +4,7 @@ import { ShieldCheck, ShieldX, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { SectionHeader } from "@/components/shared/SectionHeader";
@@ -67,7 +67,7 @@ function AdminPermisosPanelInner() {
       const { data } = await api.get<PermisoRow[]>(API_ROUTES.permiso.list);
       setItems(data);
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setListo(true);
     }
@@ -108,10 +108,10 @@ function AdminPermisosPanelInner() {
       await api.patch(API_ROUTES.permiso.byId(p.idPermiso), {
         estado: "APROBADO",
       });
-      toast.success("Permiso aprobado");
+      avisos.exito("Permiso aprobado");
       await cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setProcesando(false);
     }
@@ -119,7 +119,7 @@ function AdminPermisosPanelInner() {
 
   const confirmarRechazo = async () => {
     if (!rechazar || !motivoRechazo.trim()) {
-      toast.error("Indique el motivo de rechazo");
+      avisos.error("Indique el motivo de rechazo");
       return;
     }
     setProcesando(true);
@@ -128,12 +128,12 @@ function AdminPermisosPanelInner() {
         estado: "RECHAZADO",
         motivoRechazo: motivoRechazo.trim(),
       });
-      toast.success("Permiso rechazado");
+      avisos.exito("Permiso rechazado");
       setRechazar(null);
       setMotivoRechazo("");
       await cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setProcesando(false);
     }

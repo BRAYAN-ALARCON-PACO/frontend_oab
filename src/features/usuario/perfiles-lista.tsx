@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 
 import { DataTable, type ColumnaTabla } from "@/components/shared/data-table";
@@ -32,7 +32,7 @@ export function PerfilesLista({ titulo, cargar, columnasExtra = [] }: PerfilesLi
     try {
       setRows(await cargar());
     } catch (error) {
-      toast.error(mensajeDesdeAxios(error));
+      avisos.error(mensajeDesdeAxios(error));
     } finally {
       setLoading(false);
     }

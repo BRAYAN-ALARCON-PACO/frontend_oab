@@ -3,23 +3,23 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
+import { Aviso } from "@/components/shared/aviso";
+import { Campo } from "@/components/shared/campo";
+import { FormActions } from "@/components/shared/form-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TELEFONO_VALIDO } from "@/constants/auth";
+import { Textarea } from "@/components/ui/textarea";
+import { enfocarPrimerInvalido } from "@/lib/foco-formulario";
+import { mensajes, zTelefonoOpcional } from "@/lib/mensajes-validacion";
 import { authService } from "@/services/auth.service";
-import { mensajeDesdeApi } from "@/lib/api-error";
 import { useAuthStore } from "@/stores/auth.store";
+import { useEnvio } from "@/hooks/use-envio";
 
 const contactoSchema = z
   .object({
-    telefono: z
-      .string()
-      .trim()
-      .regex(TELEFONO_VALIDO, "Teléfono no válido")
-      .optional()
-      .or(z.literal("")),
+    telefono: zTelefonoOpcional(),
     direccion: z.string().trim().max(255).optional().or(z.literal("")),
     contactoAdicional: z.string().trim().max(255).optional().or(z.literal("")),
   })
@@ -30,7 +30,7 @@ const contactoSchema = z
           data.direccion?.trim() ||
           data.contactoAdicional?.trim(),
       ),
-    { message: "Indique al menos un campo de contacto" },
+    { message: "Indique al menos un campo de contacto", path: ["telefono"] },
   );
 
 type ContactoValues = z.infer<typeof contactoSchema>;
@@ -49,9 +49,7 @@ export function TutorContactoForm() {
     },
   });
 
-  if (!tutor || !usuario) return null;
-
-  const onSubmit = form.handleSubmit(async (values) => {
+  const guardarFn = async (values: ContactoValues) => {
     const body: Record<string, string | null> = {};
     if (values.telefono?.trim()) body.telefono = values.telefono.trim();
     if (values.direccion?.trim()) body.direccion = values.direccion.trim();
@@ -60,37 +58,66 @@ export function TutorContactoForm() {
         ? values.contactoAdicional.trim()
         : null;
     }
-    try {
-      const data = (await authService.actualizarMiContacto(body)) as {
-        usuario: Parameters<typeof setUsuario>[0];
-      };
-      setUsuario(data.usuario);
-      toast.success("Contacto actualizado");
-    } catch (e) {
-      toast.error(mensajeDesdeApi(e));
-    }
-  });
+    const data = (await authService.actualizarMiContacto(body)) as {
+      usuario: Parameters<typeof setUsuario>[0];
+    };
+    setUsuario(data.usuario);
+    avisos.exito("Contacto actualizado");
+  };
+
+  const { enviar, enviando, error, limpiarError } = useEnvio(guardarFn);
+
+  if (!tutor || !usuario) return null;
+
+  const onSubmit = form.handleSubmit(
+    async (values) => {
+      limpiarError();
+      try {
+        await enviar(values);
+      } catch {
+        /* error en useEnvio */
+      }
+    },
+    (errors) => enfocarPrimerInvalido(errors, form.setFocus),
+  );
 
   return (
-    <form onSubmit={(e) => void onSubmit(e)} className="mt-4 space-y-3">
+    <form onSubmit={onSubmit} className="mt-4 space-y-4" noValidate>
       <p className="text-xs text-muted-foreground">
         Puede actualizar su teléfono y datos de contacto. Los datos oficiales de
         cuenta solo los modifica un administrador.
       </p>
-      <Input placeholder="Teléfono" {...form.register("telefono")} />
-      <Input placeholder="Dirección" {...form.register("direccion")} />
-      <Input
-        placeholder="Contacto adicional"
-        {...form.register("contactoAdicional")}
+      {error ? <Aviso variante="error" descripcion={error} /> : null}
+      <Campo
+        etiqueta="Teléfono"
+        opcional
+        ayuda={mensajes.telefono}
+        error={form.formState.errors.telefono?.message}
+      >
+        <Input
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          {...form.register("telefono")}
+        />
+      </Campo>
+      <Campo etiqueta="Dirección" opcional error={form.formState.errors.direccion?.message}>
+        <Input autoComplete="street-address" {...form.register("direccion")} />
+      </Campo>
+      <Campo
+        etiqueta="Contacto adicional"
+        opcional
+        error={form.formState.errors.contactoAdicional?.message}
+      >
+        <Textarea {...form.register("contactoAdicional")} />
+      </Campo>
+      <FormActions
+        principal={
+          <Button type="submit" loading={enviando} loadingText="Guardando…">
+            Guardar contacto
+          </Button>
+        }
       />
-      {form.formState.errors.root?.message ? (
-        <p className="text-sm text-destructive">
-          {form.formState.errors.root.message}
-        </p>
-      ) : null}
-      <Button type="submit" size="sm" disabled={form.formState.isSubmitting}>
-        Guardar contacto
-      </Button>
     </form>
   );
 }

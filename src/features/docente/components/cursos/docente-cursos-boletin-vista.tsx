@@ -22,7 +22,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 const chartConfig = {
   aprobados: { label: "Aprobados", color: "hsl(152 76% 45%)" },
@@ -53,7 +53,7 @@ export function DocenteCursosBoletinVista({
       );
       setData(resp);
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setLoading(false);
     }

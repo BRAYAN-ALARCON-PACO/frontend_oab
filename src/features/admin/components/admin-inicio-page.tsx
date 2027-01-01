@@ -9,7 +9,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 import {
@@ -55,7 +55,7 @@ export function AdminInicioPage() {
   useEffect(() => {
     void fetchAdminInicio()
       .then(setPanel)
-      .catch((e) => toast.error(mensajeDesdeApi(e)));
+      .catch((e) => avisos.error(mensajeDesdeApi(e)));
   }, []);
 
   useEffect(() => {

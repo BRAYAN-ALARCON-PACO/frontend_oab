@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { SectionHeader } from "@/components/shared/SectionHeader";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ export function ImportacionPanel() {
 
   const dryRun = async () => {
     if (!archivo) {
-      toast.error("Seleccione un archivo CSV");
+      avisos.error("Seleccione un archivo CSV");
       return;
     }
     setLoading(true);
@@ -38,9 +38,9 @@ export function ImportacionPanel() {
       ) {
         setImportacionId((data as { importacionId: string }).importacionId);
       }
-      toast.success("Vista previa lista");
+      avisos.exito("Vista previa lista");
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setLoading(false);
     }
@@ -53,9 +53,9 @@ export function ImportacionPanel() {
       const { data } = await api.post<unknown>(
         API_ROUTES.admin.importacionConfirmar(importacionId),
       );
-      toast.success(`Importación confirmada: ${JSON.stringify(data)}`);
+      avisos.exito(`Importación confirmada: ${JSON.stringify(data)}`);
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setLoading(false);
     }

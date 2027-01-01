@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { BadgeEstado } from "@/components/shared/badge-estado";
 import {
@@ -16,10 +16,14 @@ import {
 } from "@/components/shared/data-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { PaginaAjustada } from "@/components/shared/pagina-ajustada";
+import { Aviso } from "@/components/shared/aviso";
+import { Campo } from "@/components/shared/campo";
+import { FormActions } from "@/components/shared/form-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
+import { enfocarPrimerInvalido } from "@/lib/foco-formulario";
+import { useModalConCambios } from "@/hooks/use-modal-con-cambios";
 import { ROLES, esRolSistema } from "@/constants/roles";
 import { mensajeDesdeAxios } from "@/lib/api-error";
 import {
@@ -37,6 +41,8 @@ export function RolesPanel() {
   const [modal, setModal] = useState<"crear" | "editar" | null>(null);
   const [editando, setEditando] = useState<Rol | null>(null);
   const [saving, setSaving] = useState(false);
+  const [errorCrear, setErrorCrear] = useState<string | null>(null);
+  const [errorEditar, setErrorEditar] = useState<string | null>(null);
 
   const crearForm = useForm<CrearRolFormValues>({
     resolver: zodResolver(crearRolSchema),
@@ -52,7 +58,7 @@ export function RolesPanel() {
     try {
       setRoles(await rolService.listar());
     } catch (error) {
-      toast.error(mensajeDesdeAxios(error));
+      avisos.error(mensajeDesdeAxios(error));
     } finally {
       setLoading(false);
     }
@@ -122,28 +128,37 @@ export function RolesPanel() {
     [abrirEditar],
   );
 
-  const crear = crearForm.handleSubmit(async (values) => {
-    setSaving(true);
-    try {
-      await rolService.crear({
-        nombre: values.nombre,
-        activo: values.activo,
-        descripcion: values.descripcion || null,
-      });
-      toast.success("Rol creado");
-      setModal(null);
-      crearForm.reset();
-      await cargar();
-    } catch (error) {
-      toast.error(mensajeDesdeAxios(error));
-    } finally {
-      setSaving(false);
-    }
-  });
+  const { confirmarCierre: confirmarCierreCrear } = useModalConCambios(crearForm);
+  const { confirmarCierre: confirmarCierreEditar } = useModalConCambios(editarForm);
 
-  const editar = editarForm.handleSubmit(async (values) => {
+  const crear = crearForm.handleSubmit(
+    async (values) => {
+      setSaving(true);
+      setErrorCrear(null);
+      try {
+        await rolService.crear({
+          nombre: values.nombre,
+          activo: values.activo,
+          descripcion: values.descripcion || null,
+        });
+        avisos.exito("Rol creado");
+        setModal(null);
+        crearForm.reset();
+        await cargar();
+      } catch (error) {
+        setErrorCrear(mensajeDesdeAxios(error));
+      } finally {
+        setSaving(false);
+      }
+    },
+    (errors) => enfocarPrimerInvalido(errors, crearForm.setFocus),
+  );
+
+  const editar = editarForm.handleSubmit(
+    async (values) => {
     if (!editando) return;
     setSaving(true);
+    setErrorEditar(null);
     try {
       const sistema = esRolSistema(editando.nombre);
       const payload: {
@@ -158,15 +173,17 @@ export function RolesPanel() {
         if (values.activo !== undefined) payload.activo = values.activo;
       }
       await rolService.actualizar(editando.idRol, payload);
-      toast.success("Rol actualizado");
+      avisos.exito("Rol actualizado");
       setModal(null);
       await cargar();
     } catch (error) {
-      toast.error(mensajeDesdeAxios(error));
+      setErrorEditar(mensajeDesdeAxios(error));
     } finally {
       setSaving(false);
     }
-  });
+    },
+    (errors) => enfocarPrimerInvalido(errors, editarForm.setFocus),
+  );
 
   return (
     <>
@@ -196,37 +213,82 @@ export function RolesPanel() {
         />
       </PaginaAjustada>
 
-      <Modal open={modal === "crear"} onClose={() => setModal(null)} title="Crear rol">
-        <form onSubmit={crear} className="space-y-4">
-          <Field label="Nombre" error={crearForm.formState.errors.nombre?.message}>
+      <Modal
+        open={modal === "crear"}
+        onClose={() => {
+          setModal(null);
+          setErrorCrear(null);
+        }}
+        confirmarCierre={confirmarCierreCrear}
+        title="Crear rol"
+        descripcion="Defina el nombre y la descripción del nuevo rol."
+        pie={
+          <FormActions
+            cancelar={
+              <Button type="button" variant="secondary" onClick={() => setModal(null)}>
+                Cancelar
+              </Button>
+            }
+            principal={
+              <Button type="submit" form="rol-crear-form" loading={saving} loadingText="Guardando…">
+                Crear
+              </Button>
+            }
+          />
+        }
+      >
+        <form id="rol-crear-form" onSubmit={crear} className="space-y-4" noValidate>
+          {errorCrear ? <Aviso variante="error" descripcion={errorCrear} /> : null}
+          <Campo etiqueta="Nombre" requerido error={crearForm.formState.errors.nombre?.message}>
             <Input {...crearForm.register("nombre")} />
-          </Field>
-          <Field label="Descripción" error={crearForm.formState.errors.descripcion?.message}>
+          </Campo>
+          <Campo etiqueta="Descripción" opcional error={crearForm.formState.errors.descripcion?.message}>
             <Input {...crearForm.register("descripcion")} />
-          </Field>
-          <label className="flex items-center gap-2 text-sm">
+          </Campo>
+          <label className="flex min-h-11 items-center gap-2 text-sm">
             <input type="checkbox" {...crearForm.register("activo")} />
             Activo
           </label>
-          <Button type="submit" disabled={saving}>
-            {saving ? "Guardando…" : "Crear"}
-          </Button>
         </form>
       </Modal>
 
-      <Modal open={modal === "editar"} onClose={() => setModal(null)} title="Editar rol">
+      <Modal
+        open={modal === "editar"}
+        onClose={() => {
+          setModal(null);
+          setErrorEditar(null);
+        }}
+        confirmarCierre={confirmarCierreEditar}
+        title="Editar rol"
+        descripcion="Actualice los datos del rol seleccionado."
+        pie={
+          <FormActions
+            cancelar={
+              <Button type="button" variant="secondary" onClick={() => setModal(null)}>
+                Cancelar
+              </Button>
+            }
+            principal={
+              <Button type="submit" form="rol-editar-form" loading={saving} loadingText="Guardando…">
+                Guardar cambios
+              </Button>
+            }
+          />
+        }
+      >
         {editando ? (
-          <form onSubmit={editar} className="space-y-4">
-            <Field label="Nombre" error={editarForm.formState.errors.nombre?.message}>
+          <form id="rol-editar-form" onSubmit={editar} className="space-y-4" noValidate>
+            {errorEditar ? <Aviso variante="error" descripcion={errorEditar} /> : null}
+            <Campo etiqueta="Nombre" requerido error={editarForm.formState.errors.nombre?.message}>
               <Input
                 {...editarForm.register("nombre")}
                 disabled={esRolSistema(editando.nombre)}
               />
-            </Field>
-            <Field label="Descripción" error={editarForm.formState.errors.descripcion?.message}>
+            </Campo>
+            <Campo etiqueta="Descripción" opcional error={editarForm.formState.errors.descripcion?.message}>
               <Input {...editarForm.register("descripcion")} />
-            </Field>
-            <label className="flex items-center gap-2 text-sm">
+            </Campo>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 {...editarForm.register("activo")}
@@ -242,30 +304,9 @@ export function RolesPanel() {
                 El rol administrador no puede desactivarse.
               </p>
             ) : null}
-            <Button type="submit" disabled={saving}>
-              {saving ? "Guardando…" : "Guardar cambios"}
-            </Button>
           </form>
         ) : null}
       </Modal>
     </>
-  );
-}
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      {children}
-      {error ? <p className="text-xs text-red-600">{error}</p> : null}
-    </div>
   );
 }

@@ -38,7 +38,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 export function DocenteCursosTrimestreVista({
   idGrado,
@@ -80,7 +80,7 @@ export function DocenteCursosTrimestreVista({
             .sort((a, b) => ordenCategoria(a.nombre) - ordenCategoria(b.nombre)),
         );
       } catch (e) {
-        toast.error(mensajeDesdeApi(e));
+        avisos.error(mensajeDesdeApi(e));
       }
     })();
   }, [gestion]);
@@ -125,7 +125,7 @@ export function DocenteCursosTrimestreVista({
       setLibreta(data);
       setNotasEdit({});
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setLoading(false);
     }
@@ -157,7 +157,7 @@ export function DocenteCursosTrimestreVista({
       peso: "100",
     };
     if (!form.descripcion.trim()) {
-      toast.error("Describe la actividad");
+      avisos.error("Describe la actividad");
       return;
     }
     const payload: CrearActividadPayload = {
@@ -175,14 +175,14 @@ export function DocenteCursosTrimestreVista({
     };
     try {
       await createActividadDocente(payload, gestion ?? undefined);
-      toast.success("Actividad creada");
+      avisos.exito("Actividad creada");
       setFormPorCat((f) => ({
         ...f,
         [idCategoria]: { descripcion: "", puntajeMax: "100", peso: "100" },
       }));
       await cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   }
 
@@ -200,7 +200,7 @@ export function DocenteCursosTrimestreVista({
       }
     }
     if (porActividad.size === 0) {
-      toast.error("No hay cambios para guardar");
+      avisos.error("No hay cambios para guardar");
       return;
     }
     try {
@@ -210,10 +210,10 @@ export function DocenteCursosTrimestreVista({
           gestion ?? undefined,
         );
       }
-      toast.success("Planilla guardada");
+      avisos.exito("Planilla guardada");
       await cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   }
 

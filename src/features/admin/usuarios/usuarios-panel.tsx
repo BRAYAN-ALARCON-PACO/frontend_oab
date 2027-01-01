@@ -4,7 +4,7 @@ import { KeyRound, Pencil, Plus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import {
   ReferenciaDestacadaSuspense,
@@ -66,6 +66,7 @@ function UsuariosPanelInner() {
   const [modo, setModo] = useState<"crear" | "editar">("crear");
   const [seleccionado, setSeleccionado] = useState<UsuarioPublico | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [errorFormUsuario, setErrorFormUsuario] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState<UsuarioPublico | null>(null);
   const [reseteando, setReseteando] = useState(false);
   const [passwordTemporal, setPasswordTemporal] = useState<string | null>(null);
@@ -85,7 +86,7 @@ function UsuariosPanelInner() {
     } catch (error) {
       const msg = mensajeDesdeAxios(error);
       setErrorCarga(msg);
-      toast.error(msg);
+      avisos.error(msg);
     } finally {
       setLoading(false);
     }
@@ -223,6 +224,7 @@ function UsuariosPanelInner() {
 
   const guardar = async (tipo: NombreRol, values: Record<string, unknown>) => {
     setGuardando(true);
+    setErrorFormUsuario(null);
     try {
       if (modo === "crear") {
         const crearPorRol = rolCreateService as Record<
@@ -235,15 +237,15 @@ function UsuariosPanelInner() {
         if (resultado.passwordTemporal) {
           setPasswordTemporal(resultado.passwordTemporal);
         }
-        toast.success("Usuario creado");
+        avisos.exito("Usuario creado");
       } else if (seleccionado) {
         await actualizarUsuarioPorRol(seleccionado, tipo, values);
-        toast.success("Usuario actualizado");
+        avisos.exito("Usuario actualizado");
       }
       setModalAbierto(false);
       await cargar();
     } catch (error) {
-      toast.error(mensajeDesdeAxios(error));
+      setErrorFormUsuario(mensajeDesdeAxios(error));
     } finally {
       setGuardando(false);
     }
@@ -252,7 +254,7 @@ function UsuariosPanelInner() {
   const confirmarActivo = async () => {
     if (!confirmActivo) return;
     if (confirmActivo.usuario.idUsuario === sesionId && !confirmActivo.activo) {
-      toast.error("No puedes desactivar tu propia cuenta");
+      avisos.error("No puedes desactivar tu propia cuenta");
       setConfirmActivo(null);
       return;
     }
@@ -262,13 +264,13 @@ function UsuariosPanelInner() {
         confirmActivo.usuario.idUsuario,
         confirmActivo.activo,
       );
-      toast.success(
+      avisos.exito(
         confirmActivo.activo ? "Usuario habilitado" : "Usuario deshabilitado",
       );
       setConfirmActivo(null);
       await cargar();
     } catch (error) {
-      toast.error(mensajeDesdeAxios(error));
+      avisos.error(mensajeDesdeAxios(error));
     } finally {
       setCambiandoActivo(false);
     }
@@ -280,11 +282,11 @@ function UsuariosPanelInner() {
     try {
       const res = await usuarioService.resetearPassword(confirmReset.idUsuario);
       setPasswordTemporal(res.passwordTemporal);
-      toast.success(res.message);
+      avisos.exito(res.message);
       setConfirmReset(null);
       await cargar();
     } catch (error) {
-      toast.error(mensajeDesdeAxios(error));
+      avisos.error(mensajeDesdeAxios(error));
     } finally {
       setReseteando(false);
     }
@@ -397,7 +399,11 @@ function UsuariosPanelInner() {
         tipoInicial={tipoDeUsuario(seleccionado)}
         usuario={seleccionado}
         loading={guardando}
-        onClose={() => setModalAbierto(false)}
+        errorServidor={errorFormUsuario}
+        onClose={() => {
+          setModalAbierto(false);
+          setErrorFormUsuario(null);
+        }}
         onSubmit={guardar}
       />
 
@@ -414,6 +420,7 @@ function UsuariosPanelInner() {
             : ""
         }
         confirmLabel={confirmActivo?.activo ? "Habilitar" : "Deshabilitar"}
+        variante={confirmActivo?.activo ? "normal" : "destructiva"}
         loading={cambiandoActivo}
         onConfirm={() => void confirmarActivo()}
         onCancel={() => setConfirmActivo(null)}
@@ -424,6 +431,7 @@ function UsuariosPanelInner() {
         title="Resetear contraseña"
         description={`¿Generar una contraseña temporal para ${confirmReset ? nombreCompleto(confirmReset) : ""}?`}
         confirmLabel="Resetear"
+        variante="destructiva"
         loading={reseteando}
         onConfirm={() => void confirmarReset()}
         onCancel={() => setConfirmReset(null)}

@@ -17,7 +17,7 @@ import { fetchPermisosCurso } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import {
   AvisoReferenciaAusente,
@@ -136,7 +136,7 @@ function DocentePermisosPanelInner() {
         })) as PermisoResp,
       );
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setCargando(false);
     }

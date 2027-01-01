@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { fetchMisActividades } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 type Actividad = {
   idActividad: number;
@@ -29,7 +29,7 @@ export function DocenteActividadesPanel() {
         });
         setItems(Array.isArray(data) ? (data as Actividad[]) : []);
       } catch (e) {
-        toast.error(mensajeDesdeApi(e));
+        avisos.error(mensajeDesdeApi(e));
       }
     })();
   }, [gestion, curso]);

@@ -7,7 +7,7 @@ import { DocenteSectionHeader } from "@/features/docente/components/ui/docente-s
 import { fetchDocenteHorario } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 export function DocenteHorarioPanel() {
   const gestion = useDocenteStore((s) => s.gestion);
@@ -21,7 +21,7 @@ export function DocenteHorarioPanel() {
         const res = await fetchDocenteHorario(gestion ?? undefined);
         setBloques(res.bloques);
       } catch (e) {
-        toast.error(mensajeDesdeApi(e));
+        avisos.error(mensajeDesdeApi(e));
       }
     })();
   }, [gestion]);

@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { LoginSesionActivaCard } from "@/features/auth/components/login-sesion-activa-card";
 import { MENSAJE_PASSWORD_ACTUALIZADA_LOGIN } from "@/constants/auth";
@@ -27,7 +27,7 @@ export function LoginSessionGate({ children }: LoginSessionGateProps) {
 
   useEffect(() => {
     if (searchParams.get("passwordActualizada") === "1") {
-      toast.success(MENSAJE_PASSWORD_ACTUALIZADA_LOGIN);
+      avisos.exito(MENSAJE_PASSWORD_ACTUALIZADA_LOGIN);
       const url = new URL(window.location.href);
       url.searchParams.delete("passwordActualizada");
       router.replace(url.pathname + url.search, { scroll: false });

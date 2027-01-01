@@ -18,7 +18,7 @@ import { useDocenteStore } from "@/stores/docente.store";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 const ACCIONES_DOCENTE: EstadoAsistenciaDocente[] = [
   "PRESENTE",
@@ -54,7 +54,7 @@ export function DocenteCursosAsistenciaVista({
       );
       setData(resp);
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setLoading(false);
     }
@@ -105,9 +105,9 @@ export function DocenteCursosAsistenciaVista({
         next.delete(idUsuarioEstudiante);
         return next;
       });
-      toast.success("Asistencia guardada");
+      avisos.exito("Asistencia guardada");
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   }
 

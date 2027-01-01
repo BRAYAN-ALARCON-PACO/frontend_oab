@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { mensajeDesdeApi } from "@/lib/api-error";
 import { fetchDocenteContexto } from "@/services/docente.service";
@@ -55,7 +55,7 @@ export function useContextoDocente(): {
           esAsesor: c.esAsesor,
         });
       } catch (e) {
-        toast.error(mensajeDesdeApi(e));
+        avisos.error(mensajeDesdeApi(e));
       }
     })();
     // curso omitido a propósito: no re-fetch al cambiar selección manual

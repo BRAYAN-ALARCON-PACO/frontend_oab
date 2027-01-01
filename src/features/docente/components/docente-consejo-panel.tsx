@@ -10,7 +10,7 @@ import { EstadisticaNeon } from "@/features/estudiante/components/ui/estadistica
 import { fetchDocenteConsejo } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 export function DocenteConsejoPanel() {
   useContextoDocente();
@@ -25,7 +25,7 @@ export function DocenteConsejoPanel() {
       try {
         setData(await fetchDocenteConsejo(gestion ?? undefined));
       } catch (e) {
-        toast.error(mensajeDesdeApi(e));
+        avisos.error(mensajeDesdeApi(e));
       }
     })();
   }, [gestion]);

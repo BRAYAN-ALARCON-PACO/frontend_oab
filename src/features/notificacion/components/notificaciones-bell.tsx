@@ -6,7 +6,7 @@ import { Bell, CheckCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -172,7 +172,7 @@ export function NotificacionesBell() {
       }
       setItems((prev) => prev.map((n) => ({ ...n, esLeida: true })));
     } catch (err) {
-      toast.error(mensajeDesdeApi(err));
+      avisos.error(mensajeDesdeApi(err));
     }
   };
 

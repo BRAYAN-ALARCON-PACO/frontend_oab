@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { AdminCursoFiltros } from "@/features/admin/components/admin-curso-filtros";
@@ -62,7 +62,7 @@ export function AdminReportesPanel({ vista }: { vista?: string }) {
       const { data } = await api.get<RiesgoResp>(API_ROUTES.admin.reportes.riesgo(g));
       setRiesgo(data);
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   }, [g]);
 
@@ -73,7 +73,7 @@ export function AdminReportesPanel({ vista }: { vista?: string }) {
       );
       setAsistencia(data);
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   }, [g]);
 
@@ -139,7 +139,7 @@ export function AdminReportesPanel({ vista }: { vista?: string }) {
                 API_ROUTES.admin.reportes.indicadores(g),
               )
               .then((r) => setIndicadores(r.data))
-              .catch((e) => toast.error(mensajeDesdeApi(e)))
+              .catch((e) => avisos.error(mensajeDesdeApi(e)))
           }
         >
           Cargar indicadores

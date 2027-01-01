@@ -1,5 +1,5 @@
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import type { NombreRol } from "@/constants/roles";
 import { rutaDesdeNotificacion } from "@/features/notificacion/lib/ruta-notificacion";
@@ -46,7 +46,7 @@ export async function activarNotificacion(
       ctx.revertirLeidaOptimista(notificacion.idNotificacion);
       ctx.ajustarNoLeidas(1);
       void ctx.sincronizarContador();
-      toast.error(mensajeDesdeApi(err));
+      avisos.error(mensajeDesdeApi(err));
     }
   }
 }

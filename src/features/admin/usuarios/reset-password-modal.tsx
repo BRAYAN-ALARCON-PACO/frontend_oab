@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy } from "lucide-react";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -21,9 +21,9 @@ export function ResetPasswordModal({
     if (!passwordTemporal) return;
     try {
       await navigator.clipboard.writeText(passwordTemporal);
-      toast.success("Copiado al portapapeles");
+      avisos.exito("Copiado al portapapeles");
     } catch {
-      toast.error("No se pudo copiar");
+      avisos.error("No se pudo copiar");
     }
   };
 

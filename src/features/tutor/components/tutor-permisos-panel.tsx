@@ -1,14 +1,26 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import toast from "react-hot-toast";
+import { useForm } from "react-hook-form";
+import { avisos } from "@/lib/avisos";
 
+import { Aviso } from "@/components/shared/aviso";
+import { Campo } from "@/components/shared/campo";
+import { FormActions } from "@/components/shared/form-actions";
 import { Button } from "@/components/ui/button";
 import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
+import { Textarea } from "@/components/ui/textarea";
+import { enfocarPrimerInvalido } from "@/lib/foco-formulario";
+import { useEnvio } from "@/hooks/use-envio";
+import {
+  crearPermisoTutorFormSchema,
+  type CrearPermisoTutorFormValues,
+} from "@/schemas/tutor-permisos.schema";
+import { useModalConCambios } from "@/hooks/use-modal-con-cambios";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import { urlBackendArchivo } from "@/lib/url-backend-archivo";
 import type { PermisoTutorEstudiante } from "@/schemas/tutor-permisos.schema";
@@ -54,12 +66,21 @@ function TutorPermisosPanelInner({ idEstudiante }: { idEstudiante: number }) {
   const [cancelarId, setCancelarId] = useState<number | null>(null);
   const [guardando, setGuardando] = useState(false);
 
-  const [motivo, setMotivo] = useState("");
-  const [fechaInicio, setFechaInicio] = useState("");
-  const [fechaFin, setFechaFin] = useState("");
   const [archivo, setArchivo] = useState<File | null>(null);
-  const [urlEvidencia, setUrlEvidencia] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState(false);
+  const [errorForm, setErrorForm] = useState<string | null>(null);
+
+  const permisoForm = useForm<CrearPermisoTutorFormValues>({
+    resolver: zodResolver(crearPermisoTutorFormSchema),
+    defaultValues: {
+      motivo: "",
+      fechaInicio: "",
+      fechaFin: "",
+      urlEvidencia: "",
+    },
+  });
+
+  const { confirmarCierre } = useModalConCambios(permisoForm);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -92,70 +113,76 @@ function TutorPermisosPanelInner({ idEstudiante }: { idEstudiante: number }) {
   }, [vistaPrevia]);
 
   const resetFormulario = () => {
-    setMotivo("");
-    setFechaInicio("");
-    setFechaFin("");
+    permisoForm.reset({
+      motivo: "",
+      fechaInicio: "",
+      fechaFin: "",
+      urlEvidencia: "",
+    });
     setArchivo(null);
-    setUrlEvidencia(null);
+    setErrorForm(null);
   };
 
   const manejarArchivo = async (file: File | null) => {
     setArchivo(file);
-    setUrlEvidencia(null);
     if (!file) return;
     const validacion = validarArchivoEvidencia(file);
     if (validacion) {
-      toast.error(validacion);
+      avisos.error(validacion);
       setArchivo(null);
       return;
     }
     setSubiendo(true);
     try {
       const respuesta = await imagenService.subirEvidencia(file);
-      setUrlEvidencia(respuesta.urlEvidencia);
-      toast.success("Evidencia cargada");
+      permisoForm.setValue("urlEvidencia", respuesta.urlEvidencia, {
+        shouldValidate: true,
+      });
+      avisos.exito("Evidencia cargada");
     } catch (err) {
-      toast.error(mensajeDesdeApi(err));
+      avisos.error(mensajeDesdeApi(err));
       setArchivo(null);
     } finally {
       setSubiendo(false);
     }
   };
 
-  const enviarSolicitud = async () => {
-    if (!motivo.trim() || !fechaInicio || !fechaFin || !urlEvidencia) {
-      toast.error("Complete motivo, fechas y evidencia.");
-      return;
-    }
-    setGuardando(true);
-    try {
-      await tutorService.crearPermiso({
-        motivo: motivo.trim(),
-        fechaInicio,
-        fechaFin,
-        urlEvidencia,
-      });
-      toast.success("Solicitud enviada");
-      setModalAbierto(false);
-      resetFormulario();
-      await cargar();
-    } catch (err) {
-      toast.error(mensajeDesdeApi(err));
-    } finally {
-      setGuardando(false);
-    }
+  const enviarPermiso = async (values: CrearPermisoTutorFormValues) => {
+    await tutorService.crearPermiso(values);
+    avisos.exito("Solicitud enviada");
+    setModalAbierto(false);
+    resetFormulario();
+    await cargar();
   };
+
+  const { enviar, enviando, error: errorEnvio, limpiarError } = useEnvio(enviarPermiso);
+
+  const onSubmitPermiso = permisoForm.handleSubmit(
+    async (values) => {
+      setErrorForm(null);
+      limpiarError();
+      setGuardando(true);
+      try {
+        await enviar(values);
+      } catch (err) {
+        setErrorForm(mensajeDesdeApi(err));
+      } finally {
+        setGuardando(false);
+      }
+    },
+    (errors) => enfocarPrimerInvalido(errors, permisoForm.setFocus),
+  );
 
   const confirmarCancelacion = async () => {
     if (cancelarId == null) return;
     setGuardando(true);
     try {
       await tutorService.cancelarPermiso(cancelarId);
-      toast.success("Solicitud cancelada");
+      avisos.exito("Solicitud cancelada");
       setCancelarId(null);
       await cargar();
     } catch (err) {
-      toast.error(mensajeDesdeApi(err));
+      avisos.error(mensajeDesdeApi(err));
     } finally {
       setGuardando(false);
     }
@@ -248,43 +275,59 @@ function TutorPermisosPanelInner({ idEstudiante }: { idEstudiante: number }) {
           setModalAbierto(false);
           resetFormulario();
         }}
+        confirmarCierre={confirmarCierre}
         title="Solicitar permiso"
+        descripcion="Indique el motivo, el rango de fechas y adjunte una evidencia."
         wide
+        pie={
+          <FormActions
+            cancelar={
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setModalAbierto(false);
+                  resetFormulario();
+                }}
+              >
+                Cancelar
+              </Button>
+            }
+            principal={
+              <Button
+                type="submit"
+                form="tutor-permiso-form"
+                loading={guardando || enviando}
+                loadingText="Enviando…"
+                disabled={subiendo}
+              >
+                Enviar solicitud
+              </Button>
+            }
+          />
+        }
       >
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="permiso-motivo">Motivo</Label>
-            <textarea
-              id="permiso-motivo"
-              className="min-h-[88px] w-full rounded-xl border border-border bg-card px-3 py-2 text-sm"
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-          </div>
+        <form id="tutor-permiso-form" onSubmit={onSubmitPermiso} noValidate className="space-y-4">
+          {errorForm ?? errorEnvio ? (
+            <Aviso variante="error" descripcion={errorForm ?? errorEnvio ?? ""} />
+          ) : null}
+          <Campo etiqueta="Motivo" requerido error={permisoForm.formState.errors.motivo?.message}>
+            <Textarea {...permisoForm.register("motivo")} />
+          </Campo>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="permiso-ini">Desde</Label>
-              <Input
-                id="permiso-ini"
-                type="date"
-                value={fechaInicio}
-                onChange={(e) => setFechaInicio(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="permiso-fin">Hasta</Label>
-              <Input
-                id="permiso-fin"
-                type="date"
-                value={fechaFin}
-                onChange={(e) => setFechaFin(e.target.value)}
-              />
-            </div>
+            <Campo etiqueta="Desde" requerido error={permisoForm.formState.errors.fechaInicio?.message}>
+              <Input type="date" {...permisoForm.register("fechaInicio")} />
+            </Campo>
+            <Campo etiqueta="Hasta" requerido error={permisoForm.formState.errors.fechaFin?.message}>
+              <Input type="date" {...permisoForm.register("fechaFin")} />
+            </Campo>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="permiso-evidencia">Evidencia (imagen)</Label>
+          <Campo
+            etiqueta="Evidencia (imagen)"
+            requerido
+            error={permisoForm.formState.errors.urlEvidencia?.message}
+          >
             <Input
-              id="permiso-evidencia"
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
               disabled={subiendo}
@@ -298,26 +341,15 @@ function TutorPermisosPanelInner({ idEstudiante }: { idEstudiante: number }) {
                 className="mt-2 max-h-48 rounded-lg border border-border object-contain"
               />
             ) : null}
-            {urlEvidencia ? (
-              <p className="text-xs text-muted-foreground">
-                Archivo listo para enviar.
-              </p>
-            ) : null}
-          </div>
-          <Button
-            type="button"
-            disabled={guardando || subiendo}
-            onClick={() => void enviarSolicitud()}
-          >
-            {guardando ? "Enviando…" : "Enviar solicitud"}
-          </Button>
-        </div>
+          </Campo>
+        </form>
       </Modal>
 
       <ConfirmDialog
         open={cancelarId != null}
         title="Cancelar solicitud"
         description="¿Desea cancelar esta solicitud de permiso? Esta acción no se puede deshacer."
+        variante="destructiva"
         confirmLabel="Cancelar solicitud"
         loading={guardando}
         onConfirm={() => void confirmarCancelacion()}

@@ -11,7 +11,7 @@ import {
 } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 export function DocenteAsesoriaPage() {
   const gestion = useDocenteStore((s) => s.gestion);
@@ -38,7 +38,7 @@ export function DocenteAsesoriaPage() {
           ),
         );
       } catch (e) {
-        toast.error(mensajeDesdeApi(e));
+        avisos.error(mensajeDesdeApi(e));
       }
     })();
   }, [curso, gestion]);
@@ -82,7 +82,7 @@ function ConsejoAsesorBlock() {
       try {
         setData(await fetchDocenteConsejo(gestion ?? undefined));
       } catch (e) {
-        toast.error(mensajeDesdeApi(e));
+        avisos.error(mensajeDesdeApi(e));
       }
     })();
   }, [gestion]);

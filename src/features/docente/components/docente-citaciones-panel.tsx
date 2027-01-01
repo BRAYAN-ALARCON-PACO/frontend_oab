@@ -1,10 +1,21 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
 
+import { Aviso } from "@/components/shared/aviso";
+import { Campo } from "@/components/shared/campo";
+import { FormActions } from "@/components/shared/form-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { enfocarPrimerInvalido } from "@/lib/foco-formulario";
+import { useEnvio } from "@/hooks/use-envio";
+import {
+  crearCitacionDocenteFormSchema,
+  type CrearCitacionDocenteFormValues,
+} from "@/schemas/docente-citacion-form.schema";
 import { ItemLista, ListaTarjetas } from "@/components/shared/lista-tarjetas";
 import { DocenteEstudianteMateriaSelect } from "@/features/docente/components/docente-estudiante-materia-select";
 import { DocenteMateriaSelect } from "@/features/docente/components/docente-materia-context-select";
@@ -16,7 +27,7 @@ import {
 } from "@/services/docente.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { useDocenteStore } from "@/stores/docente.store";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import {
   AvisoReferenciaAusente,
@@ -49,12 +60,21 @@ function DocenteCitacionesPanelInner() {
   const [busqueda, setBusqueda] = useState("");
   const [idInscripcion, setIdInscripcion] = useState<number | null>(null);
   const hoy = new Date().toISOString().slice(0, 10);
-  const [form, setForm] = useState({
-    objetivo: "",
-    motivo: "",
-    fechaEmision: hoy,
-    fechaCita: hoy,
+
+  const form = useForm<CrearCitacionDocenteFormValues>({
+    resolver: zodResolver(crearCitacionDocenteFormSchema),
+    defaultValues: {
+      idInscripcion: 0,
+      objetivo: "",
+      motivo: "",
+      fechaEmision: hoy,
+      fechaCita: hoy,
+    },
   });
+
+  useEffect(() => {
+    form.setValue("idInscripcion", idInscripcion ?? 0, { shouldValidate: true });
+  }, [form, idInscripcion]);
 
   const cargar = useCallback(async () => {
     if (!usuario) return;
@@ -62,7 +82,7 @@ function DocenteCitacionesPanelInner() {
     try {
       setItems(await fetchCitacionesDocente(usuario.idUsuario));
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setListo(true);
     }
@@ -90,21 +110,33 @@ function DocenteCitacionesPanelInner() {
     getIdCitacion,
   );
 
-  const crear = async () => {
-    if (idInscripcion == null) {
-      toast.error("Elige un estudiante");
-      return;
-    }
-    try {
-      await crearCitacionDocente({ ...form, idInscripcion });
-      toast.success("Citación registrada");
-      setForm({ objetivo: "", motivo: "", fechaEmision: hoy, fechaCita: hoy });
-      setIdInscripcion(null);
-      void cargar();
-    } catch (e) {
-      toast.error(mensajeDesdeApi(e));
-    }
+  const registrarCitacion = async (values: CrearCitacionDocenteFormValues) => {
+    await crearCitacionDocente(values);
+    avisos.exito("Citación registrada");
+    form.reset({
+      idInscripcion: 0,
+      objetivo: "",
+      motivo: "",
+      fechaEmision: hoy,
+      fechaCita: hoy,
+    });
+    setIdInscripcion(null);
+    void cargar();
   };
+
+  const { enviar, enviando, error, limpiarError } = useEnvio(registrarCitacion);
+
+  const onSubmit = form.handleSubmit(
+    async (values) => {
+      limpiarError();
+      try {
+        await enviar(values);
+      } catch {
+        /* Aviso abajo */
+      }
+    },
+    (errors) => enfocarPrimerInvalido(errors, form.setFocus),
+  );
 
   return (
     <div className="space-y-6">
@@ -116,55 +148,50 @@ function DocenteCitacionesPanelInner() {
         onChange={(e) => setBusqueda(e.target.value)}
         className="max-w-sm"
       />
-      <div className="glass-card space-y-4 rounded-2xl border p-4">
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="glass-card space-y-4 rounded-2xl border p-4"
+      >
         <p className="text-sm font-medium">Nueva citación</p>
+        {error ? <Aviso variante="error" descripcion={error} /> : null}
         <DocenteMateriaSelect value={idMateria} onChange={setIdMateria} />
-        <DocenteEstudianteMateriaSelect
-          idMateria={idMateria}
-          gestion={gestion ?? undefined}
-          curso={curso}
-          valueMode="inscripcion"
-          value={idInscripcion}
-          onChange={setIdInscripcion}
-        />
-        <Campo label="Objetivo de la cita">
-          <Input
-            value={form.objetivo}
-            onChange={(e) => setForm((f) => ({ ...f, objetivo: e.target.value }))}
+        <Campo
+          etiqueta="Estudiante"
+          requerido
+          error={form.formState.errors.idInscripcion?.message}
+        >
+          <DocenteEstudianteMateriaSelect
+            idMateria={idMateria}
+            gestion={gestion ?? undefined}
+            curso={curso}
+            valueMode="inscripcion"
+            value={idInscripcion}
+            onChange={setIdInscripcion}
           />
         </Campo>
-        <Campo label="Motivo">
-          <Input
-            value={form.motivo}
-            onChange={(e) => setForm((f) => ({ ...f, motivo: e.target.value }))}
-          />
+        <Campo etiqueta="Objetivo de la cita" requerido error={form.formState.errors.objetivo?.message}>
+          <Input {...form.register("objetivo")} />
+        </Campo>
+        <Campo etiqueta="Motivo" requerido error={form.formState.errors.motivo?.message}>
+          <Input {...form.register("motivo")} />
         </Campo>
         <div className="flex flex-wrap gap-3">
-          <Campo label="Fecha emisión">
-            <Input
-              type="date"
-              className="max-w-[160px]"
-              value={form.fechaEmision}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, fechaEmision: e.target.value }))
-              }
-            />
+          <Campo etiqueta="Fecha emisión" requerido error={form.formState.errors.fechaEmision?.message}>
+            <Input type="date" className="max-w-[160px]" {...form.register("fechaEmision")} />
           </Campo>
-          <Campo label="Fecha de la cita">
-            <Input
-              type="date"
-              className="max-w-[160px]"
-              value={form.fechaCita}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, fechaCita: e.target.value }))
-              }
-            />
+          <Campo etiqueta="Fecha de la cita" requerido error={form.formState.errors.fechaCita?.message}>
+            <Input type="date" className="max-w-[160px]" {...form.register("fechaCita")} />
           </Campo>
         </div>
-        <Button type="button" size="sm" onClick={() => void crear()}>
-          Registrar citación
-        </Button>
-      </div>
+        <FormActions
+          principal={
+            <Button type="submit" size="sm" loading={enviando} loadingText="Registrando…">
+              Registrar citación
+            </Button>
+          }
+        />
+      </form>
       <ListaTarjetas
         items={filtrados}
         claveDe={(c) => c.idCitacion}
@@ -200,15 +227,6 @@ function DocenteCitacionesPanelInner() {
           );
         }}
       />
-    </div>
-  );
-}
-
-function Campo({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="space-y-1">
-      <label className="text-sm font-medium">{label}</label>
-      {children}
     </div>
   );
 }

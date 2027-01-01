@@ -7,7 +7,7 @@ import { EstadisticaNeon } from "@/features/estudiante/components/ui/estadistica
 import { fetchConsolidadoNotas, fetchDocenteContexto } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 export function DocenteNotasPanel() {
   const gestion = useDocenteStore((s) => s.gestion);
@@ -42,7 +42,7 @@ export function DocenteNotasPanel() {
           setMateria(c.materias[0].idMateria);
         }
       } catch (e) {
-        toast.error(mensajeDesdeApi(e));
+        avisos.error(mensajeDesdeApi(e));
       }
     })();
   }, [gestion, curso, idMateria, setMateria]);
@@ -60,7 +60,7 @@ export function DocenteNotasPanel() {
         });
         setConsolidado(data as typeof consolidado);
       } catch (e) {
-        toast.error(mensajeDesdeApi(e));
+        avisos.error(mensajeDesdeApi(e));
       }
     })();
   }, [curso, gestion, idMateria, idTrimestre]);

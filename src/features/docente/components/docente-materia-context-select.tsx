@@ -5,7 +5,7 @@ import { fetchDocenteContexto } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
 import { mensajeDesdeApi } from "@/lib/api-error";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 export type MateriaDocenteOpcion = {
   idMateria: number;
@@ -31,7 +31,7 @@ export function useMateriasDocenteContexto() {
           .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
       );
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   }, [gestion]);
 

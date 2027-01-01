@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { mensajes, zCadenaRequerida } from "@/lib/mensajes-validacion";
+
 const vinculacionPermisoSchema = z.enum([
   "ESTUDIANTE",
   "TUTOR_UNICO",
@@ -25,3 +27,14 @@ export const listaPermisosTutorSchema = z.object({
 });
 
 export type PermisoTutorEstudiante = z.infer<typeof permisoTutorEstudianteSchema>;
+
+export const crearPermisoTutorFormSchema = z.object({
+  motivo: zCadenaRequerida(),
+  fechaInicio: zCadenaRequerida(mensajes.fecha),
+  fechaFin: zCadenaRequerida(mensajes.fecha),
+  urlEvidencia: zCadenaRequerida("Adjunte la evidencia"),
+});
+
+export type CrearPermisoTutorFormValues = z.infer<
+  typeof crearPermisoTutorFormSchema
+>;

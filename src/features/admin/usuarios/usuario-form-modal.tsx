@@ -4,10 +4,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as React from "react";
 import { useEffect, useMemo } from "react";
 import { useForm, type FieldValues, type UseFormReturn } from "react-hook-form";
+import { Aviso } from "@/components/shared/aviso";
+import { Campo } from "@/components/shared/campo";
+import { FormActions } from "@/components/shared/form-actions";
+import { SelectCampo } from "@/components/shared/select-campo";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { enfocarPrimerInvalido } from "@/lib/foco-formulario";
+import { useModalConCambios } from "@/hooks/use-modal-con-cambios";
 import { CARGOS, ETIQUETAS_CARGO } from "@/features/admin/lib/cargos";
 import { ROLES, ROLES_OPCIONES, type NombreRol } from "@/constants/roles";
 import { edicionSchemas, registroSchemas } from "@/schemas/usuario.schema";
@@ -21,6 +26,7 @@ type UsuarioFormModalProps = {
   tipoInicial: NombreRol;
   usuario?: UsuarioPublico | null;
   loading?: boolean;
+  errorServidor?: string | null;
   onClose: () => void;
   onSubmit: (tipo: NombreRol, values: Record<string, unknown>) => Promise<void>;
 };
@@ -31,6 +37,7 @@ export function UsuarioFormModal({
   tipoInicial,
   usuario,
   loading,
+  errorServidor,
   onClose,
   onSubmit,
 }: UsuarioFormModalProps) {
@@ -56,56 +63,85 @@ export function UsuarioFormModal({
     form.reset(valoresIniciales("crear", tipo, null));
   }, [tipo, open, modo, form]);
 
-  const submit = form.handleSubmit(async (values) => {
-    const payload = { ...values } as FieldValues & { confirmPassword?: string };
-    delete payload.confirmPassword;
-    await onSubmit(tipo, payload as Record<string, unknown>);
-  });
+  const { confirmarCierre } = useModalConCambios(form);
+
+  const submit = form.handleSubmit(
+    async (values) => {
+      const payload = { ...values } as FieldValues & { confirmPassword?: string };
+      delete payload.confirmPassword;
+      await onSubmit(tipo, payload as Record<string, unknown>);
+    },
+    (errs) => enfocarPrimerInvalido(errs, form.setFocus),
+  );
 
   const errors = form.formState.errors;
+
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => form.setFocus("nombre"), 0);
+    return () => window.clearTimeout(t);
+  }, [open, form]);
 
   return (
     <Modal
       open={open}
       onClose={onClose}
+      confirmarCierre={confirmarCierre}
       title={modo === "crear" ? "Nuevo usuario" : "Editar usuario"}
+      descripcion={
+        modo === "crear"
+          ? "Complete los datos del nuevo usuario del sistema."
+          : "Actualice los datos del usuario seleccionado."
+      }
       wide
+      pie={
+        <FormActions
+          cancelar={
+            <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>
+              Cancelar
+            </Button>
+          }
+          principal={
+            <Button type="submit" form="usuario-form-modal" loading={loading} loadingText="Guardando…">
+              Guardar
+            </Button>
+          }
+        />
+      }
     >
-      <form onSubmit={submit} className="space-y-4">
+      <form id="usuario-form-modal" onSubmit={submit} className="space-y-4" noValidate>
+        {errorServidor ? (
+          <Aviso variante="error" descripcion={errorServidor} />
+        ) : null}
         {modo === "crear" ? (
-          <div className="space-y-1.5">
-            <Label htmlFor="tipo">Tipo de usuario</Label>
-            <select
-              id="tipo"
-              className="h-11 w-full rounded-xl border border-border bg-card px-3 text-sm"
+          <Campo etiqueta="Tipo de usuario" requerido>
+            <SelectCampo
               value={tipo}
               onChange={(e) => setTipo(e.target.value as NombreRol)}
-            >
-              {ROLES_OPCIONES.map((op) => (
-                <option key={op.value} value={op.value}>
-                  {op.label}
-                </option>
-              ))}
-            </select>
-          </div>
+              options={ROLES_OPCIONES.map((op) => ({
+                value: op.value,
+                label: op.label,
+              }))}
+            />
+          </Campo>
         ) : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nombre" error={errors.nombre?.message as string}>
+          <Campo etiqueta="Nombre" error={errors.nombre?.message as string}>
             <Input {...form.register("nombre")} />
-          </Field>
-          <Field label="Apellido paterno" error={errors.paterno?.message as string}>
+          </Campo>
+          <Campo etiqueta="Apellido paterno" error={errors.paterno?.message as string}>
             <Input {...form.register("paterno")} />
-          </Field>
-          <Field label="Apellido materno" error={errors.materno?.message as string}>
+          </Campo>
+          <Campo etiqueta="Apellido materno" error={errors.materno?.message as string}>
             <Input {...form.register("materno")} />
-          </Field>
-          <Field label="Username" error={errors.username?.message as string}>
+          </Campo>
+          <Campo etiqueta="Username" error={errors.username?.message as string}>
             <Input {...form.register("username")} autoComplete="off" />
-          </Field>
-          <Field label="CI" error={errors.ci?.message as string}>
+          </Campo>
+          <Campo etiqueta="CI" error={errors.ci?.message as string}>
             <Input {...form.register("ci")} />
-          </Field>
+          </Campo>
         </div>
 
         {modo === "crear" ? (
@@ -116,35 +152,8 @@ export function UsuarioFormModal({
         ) : null}
 
         <SubtipoFields tipo={tipo} form={form} />
-
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={loading}>
-            {loading ? "Guardando…" : "Guardar"}
-          </Button>
-        </div>
       </form>
     </Modal>
-  );
-}
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label>{label}</Label>
-      {children}
-      {error ? <p className="text-xs text-red-600">{error}</p> : null}
-    </div>
   );
 }
 
@@ -160,72 +169,69 @@ function SubtipoFields({
   if (tipo === ROLES.ADMINISTRADOR) {
     return (
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Cargo" error={errors.cargo?.message as string}>
-          <select
-            className="h-11 w-full rounded-xl border border-border bg-card px-3 text-sm"
+        <Campo etiqueta="Cargo" error={errors.cargo?.message as string}>
+          <SelectCampo
+            options={[
+              { value: "", label: "Seleccione…" },
+              ...([CARGOS.DIRECCION, CARGOS.SECRETARIA] as const).map((c) => ({
+                value: c,
+                label: ETIQUETAS_CARGO[c],
+              })),
+            ]}
             {...form.register("cargo")}
-          >
-            <option value="">Seleccione…</option>
-            {([CARGOS.DIRECCION, CARGOS.SECRETARIA] as const).map(
-              (c) => (
-                <option key={c} value={c}>
-                  {ETIQUETAS_CARGO[c]}
-                </option>
-              ),
-            )}
-          </select>
-        </Field>
-        <Field label="Descripción" error={errors.descripcion?.message as string}>
+          />
+        </Campo>
+        <Campo etiqueta="Descripción" error={errors.descripcion?.message as string}>
           <Input {...form.register("descripcion")} />
-        </Field>
+        </Campo>
       </div>
     );
   }
   if (tipo === ROLES.DOCENTE) {
     return (
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Título" error={errors.titulo?.message as string}>
+        <Campo etiqueta="Título" error={errors.titulo?.message as string}>
           <Input {...form.register("titulo")} />
-        </Field>
-        <Field label="Especialidad" error={errors.especialidad?.message as string}>
+        </Campo>
+        <Campo etiqueta="Especialidad" error={errors.especialidad?.message as string}>
           <Input {...form.register("especialidad")} />
-        </Field>
+        </Campo>
       </div>
     );
   }
   if (tipo === ROLES.PSICOLOGO) {
     return (
-      <Field label="Especialidad" error={errors.especialidad?.message as string}>
+      <Campo etiqueta="Especialidad" error={errors.especialidad?.message as string}>
         <Input {...form.register("especialidad")} />
-      </Field>
+      </Campo>
     );
   }
   if (tipo === ROLES.ESTUDIANTE) {
     return (
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Fecha de nacimiento" error={errors.fecNaci?.message as string}>
+        <Campo etiqueta="Fecha de nacimiento" error={errors.fecNaci?.message as string}>
           <Input type="date" {...form.register("fecNaci")} />
-        </Field>
-        <Field label="RUDE" error={errors.rude?.message as string}>
+        </Campo>
+        <Campo etiqueta="RUDE" error={errors.rude?.message as string}>
           <Input {...form.register("rude")} />
-        </Field>
-        <Field label="Dirección" error={errors.direccion?.message as string}>
+        </Campo>
+        <Campo etiqueta="Dirección" error={errors.direccion?.message as string}>
           <Input className="sm:col-span-2" {...form.register("direccion")} />
-        </Field>
+        </Campo>
       </div>
     );
   }
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Teléfono" error={errors.telefono?.message as string}>
+      <Campo etiqueta="Teléfono" error={errors.telefono?.message as string}>
         <Input {...form.register("telefono")} />
-      </Field>
-      <Field label="Contacto adicional" error={errors.contactoAdicional?.message as string}>
+      </Campo>
+      <Campo etiqueta="Contacto adicional" error={errors.contactoAdicional?.message as string}>
         <Input {...form.register("contactoAdicional")} />
-      </Field>
-      <Field label="Dirección" error={errors.direccion?.message as string}>
+      </Campo>
+      <Campo etiqueta="Dirección" error={errors.direccion?.message as string}>
         <Input className="sm:col-span-2" {...form.register("direccion")} />
-      </Field>
+      </Campo>
     </div>
   );
 }

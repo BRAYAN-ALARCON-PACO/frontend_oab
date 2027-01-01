@@ -24,7 +24,7 @@ import {
   fetchMisActividades,
 } from "@/services/docente.service";
 import { useDocenteStore } from "@/stores/docente.store";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 export function DocenteInicioPage() {
   const gestion = useDocenteStore((s) => s.gestion);
@@ -41,7 +41,7 @@ export function DocenteInicioPage() {
       try {
         setData(await fetchDocenteInicio(gestion ?? undefined));
       } catch (e) {
-        toast.error(mensajeDesdeApi(e));
+        avisos.error(mensajeDesdeApi(e));
       }
     })();
   }, [gestion]);

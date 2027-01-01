@@ -704,6 +704,7 @@ export function DataTable<T>({
         title={confirmAccion?.accion.confirm?.titulo ?? "Confirmar"}
         description={confirmAccion?.accion.confirm?.descripcion ?? ""}
         confirmLabel={confirmAccion?.accion.confirm?.confirmLabel ?? "Confirmar"}
+        variante={confirmAccion?.accion.destructiva ? "destructiva" : "normal"}
         onConfirm={() => {
           if (confirmAccion) confirmAccion.accion.onClick(confirmAccion.fila);
           setConfirmAccion(null);

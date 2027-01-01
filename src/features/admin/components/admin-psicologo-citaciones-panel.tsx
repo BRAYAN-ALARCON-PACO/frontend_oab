@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useCargarDatos } from "@/hooks/use-cargar-datos";
-import toast from "react-hot-toast";
+import { avisos } from "@/lib/avisos";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -75,7 +75,7 @@ function AdminPsicologoCitacionesPanelInner() {
       );
       setCitaciones(lista.citaciones);
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     } finally {
       setListo(true);
     }
@@ -104,7 +104,7 @@ function AdminPsicologoCitacionesPanelInner() {
   const crear = async () => {
     const id = Number(idInscripcion);
     if (!idInscripcion || Number.isNaN(id)) {
-      toast.error("Elige un estudiante de sexto");
+      avisos.error("Elige un estudiante de sexto");
       return;
     }
     try {
@@ -112,12 +112,12 @@ function AdminPsicologoCitacionesPanelInner() {
         ...form,
         idInscripcion: id,
       });
-      toast.success("Citación programada");
+      avisos.exito("Citación programada");
       setForm({ objetivo: "", motivo: "", fechaEmision: hoy, fechaCita: hoy });
       setIdInscripcion("");
       void cargar();
     } catch (e) {
-      toast.error(mensajeDesdeApi(e));
+      avisos.error(mensajeDesdeApi(e));
     }
   };
 
